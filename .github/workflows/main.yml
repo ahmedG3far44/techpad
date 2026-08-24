@@ -29,6 +29,10 @@ jobs:
             CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
             JWT_SECRET=${{ secrets.JWT_SECRET }}
             ALLOWED_ORIGINS=${{ secrets.ALLOWED_ORIGINS }}
+            EMAIL_DELIVERY=${{ secrets.EMAIL_DELIVERY }}
+            EMAIL_DEV_RECIPIENT=${{ secrets.EMAIL_DEV_RECIPIENT }}
+            RESEND_API_KEY=${{ secrets.RESEND_API_KEY }}
+            RESEND_FROM=${{ secrets.RESEND_FROM }}
             EOF
             )
 
