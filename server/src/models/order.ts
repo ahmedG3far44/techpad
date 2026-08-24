@@ -5,6 +5,7 @@ import mongoose, { Schema, ObjectId, Document } from "mongoose";
 interface IOrderItemsList {
   productTitle: string;
   productDescription?: string;
+  productThumbnail?: string;
   productImages?: string;
   productPrice: number;
   quantity: number;
@@ -12,6 +13,7 @@ interface IOrderItemsList {
 const orderItemsSchema = new Schema<IOrderItemsList>({
   productTitle: { type: String, required: true },
   productDescription: { type: String },
+  productThumbnail: { type: String },
   productImages: { type: String },
   productPrice: { type: Number, required: true },
   quantity: { type: Number, required: true },

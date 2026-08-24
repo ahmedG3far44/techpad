@@ -11,7 +11,6 @@ interface ButtonProps {
     | "ghost"
     | "danger"
     | "success"
-    | "gradient"
     | "icon";
   size?: "xs" | "sm" | "md" | "lg" | "xl";
   to?: string;
@@ -36,18 +35,16 @@ const variantStyles: Record<string, string> = {
     "bg-red-600 text-white hover:bg-red-700 active:bg-red-800 border border-transparent shadow-sm",
   success:
     "bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 border border-transparent shadow-sm",
-  gradient:
-    "text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 active:from-indigo-800 active:to-purple-800 border border-transparent shadow-sm",
   icon:
     "bg-white/90 text-surface-700 hover:bg-white active:bg-surface-100 border border-transparent shadow-sm backdrop-blur-sm",
 };
 
 const sizeStyles: Record<string, string> = {
-  xs: "px-2 py-1 text-xs",
-  sm: "px-3 py-1.5 text-xs",
-  md: "px-4 py-2 text-sm",
-  lg: "px-5 py-2.5 text-sm",
-  xl: "px-6 py-3 text-base",
+  xs: "min-h-9 px-3 py-1.5 text-xs",
+  sm: "min-h-11 px-4 py-2 text-sm",
+  md: "min-h-11 px-5 py-2.5 text-sm",
+  lg: "min-h-12 px-6 py-3 text-sm",
+  xl: "min-h-13 px-7 py-3.5 text-base",
 };
 
 const roundedStyles: Record<string, string> = {
@@ -71,7 +68,7 @@ function Button({
   rounded = "lg",
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center font-medium motion-safe:transition-all motion-safe:duration-150 cursor-pointer hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2";
+    "inline-flex items-center justify-center whitespace-nowrap font-semibold motion-safe:transition-[color,background-color,border-color,box-shadow,transform] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer motion-safe:active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2";
 
   const classes = `${base} ${variantStyles[variant]} ${sizeStyles[size]} ${roundedStyles[rounded]} ${
     fullWidth ? "w-full" : ""

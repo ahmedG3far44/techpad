@@ -1,5 +1,3 @@
-import { useEffect, useState } from "react";
-
 import { SalesInsightsType } from "./Insights";
 
 import { FaRegUserCircle } from "react-icons/fa";
@@ -7,48 +5,9 @@ import { LuWallet } from "react-icons/lu";
 import { MdDoneAll } from "react-icons/md";
 import { PiChartLineUp } from "react-icons/pi";
 
-import useAuth from "../../context/auth/AuthContext";
-
 import InsightsCard from "./InsightsCard";
 
-const BASE_URL = import.meta.env.VITE_BASE_URL as string;
-
-function SalesInsights() {
-  const { token } = useAuth();
-  const [pending, setPending] = useState(false);
-  const [duration] = useState("day");
-  const [salesInsights, setSalesInsights] = useState<SalesInsightsType>({
-    totalSales: 0,
-    totalOrders: 0,
-    mostSpent: 0,
-    activeCustomers: 0,
-  });
-
-  useEffect(() => {
-    const handleChangeInsights = async () => {
-      try {
-        if (!token)
-          throw new Error("Your aren't authorized to do this action!!");
-        setPending(true);
-        const response = await fetch(`${BASE_URL}/admin/sales`, {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        if (!response.ok) throw new Error("can't get admin insights!!");
-        const insights = await response.json();
-        setSalesInsights({ ...insights });
-        return;
-      } catch (err) {
-        console.error(err);
-        return;
-      } finally {
-        setPending(false);
-      }
-    };
-    handleChangeInsights();
-  }, [token]);
+function SalesInsights({ insights: salesInsights, pending }: { insights: SalesInsightsType; pending: boolean }) {
   const info = [
     {
       id: "0",
@@ -91,7 +50,7 @@ function SalesInsights() {
               name={card.name}
               icon={card.icon}
               money={card.money}
-              info={`The ${card.name} of ${duration}`}
+              info={`For the selected date range`}
               prefix={card.prefix}
             />
           )}

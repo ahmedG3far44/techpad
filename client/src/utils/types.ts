@@ -73,6 +73,9 @@ export interface User {
   phone?: string;
   profileImage?: string;
   isAdmin: boolean;
+  provider?: "local" | "google";
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
   addresses?: IAddress[];
 }
 
@@ -164,6 +167,7 @@ export interface OrderItemProps {
   _id: string;
   productTitle: string;
   productDescription: string;
+  productThumbnail?: string;
   productImages?: string;
   quantity: number;
   productPrice: number;
@@ -187,6 +191,7 @@ export interface TopCustomer {
 export interface ProductInITemsList {
   _id: string;
   productTitle: string;
+  productThumbnail?: string;
   productImages: string;
   productDescription: string;
   productPrice: number;

@@ -1,4 +1,4 @@
-import { FC, PropsWithChildren, useState } from "react";
+import { FC, PropsWithChildren, useCallback, useState } from "react";
 import { AuthContext } from "./AuthContext";
 import { User } from "../../utils/types";
 
@@ -32,6 +32,15 @@ const AuthProvider: FC<PropsWithChildren> = ({ children }) => {
     localStorage.setItem("isAuthenticated", "true");
   };
 
+  const updateUser = useCallback((newUser: User, newToken?: string) => {
+    setUser({ ...newUser });
+    localStorage.setItem("user", JSON.stringify(newUser));
+    if (newToken) {
+      setToken(newToken);
+      localStorage.setItem("token", newToken);
+    }
+  }, []);
+
   const logOut = () => {
     localStorage.removeItem("user");
     localStorage.removeItem("token");
@@ -43,7 +52,7 @@ const AuthProvider: FC<PropsWithChildren> = ({ children }) => {
 
   return (
     <AuthContext.Provider
-      value={{ token, isAuthenticated, user, logUser, logOut }}
+      value={{ token, isAuthenticated, user, logUser, updateUser, logOut }}
     >
       {children}
     </AuthContext.Provider>

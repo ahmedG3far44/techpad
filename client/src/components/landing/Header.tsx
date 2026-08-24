@@ -1,200 +1,178 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useCategory } from "../../context/category/CategoryContext";
+import { FiMenu, FiSearch, FiShoppingBag, FiX } from "react-icons/fi";
 
 import Button from "../Button";
-import User from "../User";
 import Logo from "../Logo";
 import Navigation from "../Navigation";
-
-import useCart from "../../context/cart/CartContext";
-import useAuth from "../../context/auth/AuthContext";
 import ShoppingCart from "../ShoppingCart";
+import User from "../User";
+import useAuth from "../../context/auth/AuthContext";
+import useCart from "../../context/cart/CartContext";
+import { useCategory } from "../../context/category/CategoryContext";
+import { categoryPath } from "../../utils/categoryPath";
 
 function Header() {
   const navigate = useNavigate();
-  const { categories } = useCategory();
+  const { categories, pending: categoriesPending } = useCategory();
   const { isAuthenticated } = useAuth();
   const { cartItems } = useCart();
-  const [isScrolled, setScroll] = useState(false);
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setSearchOpen] = useState(false);
+  const mobileDrawerRef = useRef<HTMLElement>(null);
+  const mobileCloseRef = useRef<HTMLButtonElement>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
 
-  const totalItems = cartItems.reduce((curr, acc) => {
-    return curr + acc.quantity;
-  }, 0);
+  const totalItems = cartItems.reduce((total, item) => total + item.quantity, 0);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScroll(window.scrollY >= 50);
+    if (!isMobileMenuOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const previousFocused = document.activeElement as HTMLElement | null;
+    const mobileTrigger = mobileTriggerRef.current;
+    document.body.style.overflow = "hidden";
+    mobileCloseRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab" || !mobileDrawerRef.current) return;
+      const focusable = Array.from(
+        mobileDrawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled])',
+        ),
+      );
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
-  useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+      (previousFocused || mobileTrigger)?.focus();
+    };
   }, [isMobileMenuOpen]);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery)}`);
-      setSearchOpen(false);
-      setSearchQuery("");
-    }
+  useEffect(() => {
+    if (!isSearchOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSearchOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isSearchOpen]);
+
+  const closeMobileMenu = () => setMobileMenuOpen(false);
+
+  const handleSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    const query = searchQuery.trim();
+    if (!query) return;
+
+    navigate(`/search?q=${encodeURIComponent(query)}`);
+    setSearchQuery("");
+    setSearchOpen(false);
+    setMobileMenuOpen(false);
   };
 
   return (
     <>
-      <header
-        role="banner"
-        className={`sticky top-0 z-50 transition-all duration-300 ${
-          isScrolled
-            ? "bg-white/95 backdrop-blur-md shadow-sm border-b border-surface-200"
-            : "bg-white border-b border-transparent"
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-2 lg:py-3">
-          <div className="flex items-center justify-between h-14 sm:h-16 lg:h-20">
-            <div className="flex items-center gap-4 sm:gap-6 lg:gap-8 flex-1 min-w-0">
+      <header className="site-header sticky top-0 z-40 border-b border-surface-200/80 bg-white/95 backdrop-blur-xl">
+        <div className="mx-auto max-w-[90%] min-w-[65%]">
+          <div className="flex h-[72px] items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-7"> 
               <Logo />
               <div className="hidden lg:block">
                 <Navigation categories={categories} />
               </div>
             </div>
 
-            <div className="flex items-center gap-1 sm:gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button
-                onClick={() => setSearchOpen(!isSearchOpen)}
-                className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-surface-500 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all"
-                aria-label="Search"
+                type="button"
+                onClick={() => setSearchOpen((current) => !current)}
+                className="flex h-11 w-11 items-center justify-center rounded-full text-surface-600 motion-safe:transition-[color,background-color,transform] motion-safe:duration-150 hover:bg-primary-50 hover:text-primary-700 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+                aria-label={isSearchOpen ? "Close product search" : "Open product search"}
+                aria-expanded={isSearchOpen}
+                aria-controls="site-search"
               >
-                <svg
-                  className="w-4 h-4 sm:w-5 sm:h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
+                {isSearchOpen ? (
+                  <FiX className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <FiSearch className="h-5 w-5" aria-hidden="true" />
+                )}
               </button>
 
               {isAuthenticated && <ShoppingCart itemsCartNumber={totalItems} />}
 
-              <div className="hidden sm:flex items-center">
+              <div className="hidden items-center sm:flex">
                 {isAuthenticated ? (
                   <User />
                 ) : (
-                  <div className="flex items-center gap-1 sm:gap-2">
-                    <Button variant="ghost" size="sm" to="/login">
-                      Login
+                  <div className="flex items-center gap-1.5">
+                    <Button variant="ghost" size="sm" to="/login" rounded="full">
+                      Log in
                     </Button>
-                    <Button variant="primary" size="sm" to="/signup">
-                      Sign Up
+                    <Button variant="primary" size="sm" to="/signup" rounded="full">
+                      Sign up
                     </Button>
                   </div>
                 )}
               </div>
 
               <button
-                onClick={() => setMobileMenuOpen(!isMobileMenuOpen)}
-                className="lg:hidden flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-surface-500 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all"
-                aria-label="Menu"
+                ref={mobileTriggerRef}
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="flex h-11 w-11 items-center justify-center rounded-full text-surface-700 motion-safe:transition-[color,background-color,transform] motion-safe:duration-150 hover:bg-primary-50 hover:text-primary-700 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 lg:hidden"
+                aria-label="Open menu"
                 aria-expanded={isMobileMenuOpen}
                 aria-controls="mobile-menu"
               >
-                {isMobileMenuOpen ? (
-                  <svg
-                    className="w-5 h-5 sm:w-6 sm:h-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                ) : (
-                  <svg
-                    className="w-5 h-5 sm:w-6 sm:h-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 6h16M4 12h16M4 18h16"
-                    />
-                  </svg>
-                )}
+                <FiMenu className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
           </div>
 
           {isSearchOpen && (
-            <div className="pb-2 sm:pb-3 animate-slideDown">
-              <form
-                onSubmit={handleSearch}
-                className="relative max-w-2xl mx-auto"
-              >
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search for products..."
-                  className="w-full pl-10 sm:pl-12 pr-10 py-2 sm:py-3 border border-surface-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent shadow-sm bg-surface-50 text-sm sm:text-base"
-                  autoFocus
-                />
-                <svg
-                  className="absolute left-3 sm:left-4 top-2.5 sm:top-3.5 text-surface-400 w-4 h-4 sm:w-5 sm:h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+            <div id="site-search" className="pb-4 motion-safe:animate-slideDown">
+              <form onSubmit={handleSearch} className="mx-auto flex max-w-3xl gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <label htmlFor="desktop-product-search" className="sr-only">
+                    Search products
+                  </label>
+                  <FiSearch
+                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-surface-500"
+                    aria-hidden="true"
                   />
-                </svg>
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-3 sm:right-4 top-2.5 sm:top-3.5 text-surface-400 hover:text-surface-600"
-                  >
-                    <svg
-                      className="w-4 h-4 sm:w-5 sm:h-5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M6 18L18 6M6 6l12 12"
-                      />
-                    </svg>
-                  </button>
-                )}
+                  <input
+                    id="desktop-product-search"
+                    type="search"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Search keyboards, mice, headsets..."
+                    className="h-12 w-full rounded-full border border-surface-300 bg-surface-50 pl-12 pr-4 text-base text-surface-900 placeholder:text-surface-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+                    autoFocus
+                  />
+                </div>
+                <Button type="submit" variant="primary" size="lg" rounded="full">
+                  Search
+                </Button>
               </form>
             </div>
           )}
@@ -202,147 +180,137 @@ function Header() {
       </header>
 
       {isMobileMenuOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-sm"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
-
-      <div
-        id="mobile-menu"
-        role="dialog"
-        aria-label="Mobile menu"
-        aria-modal="true"
-        className={`fixed top-0 right-0 h-full w-80 max-w-full bg-white z-50 shadow-2xl transform transition-transform duration-300 ease-in-out lg:hidden ${isMobileMenuOpen ? "translate-x-0" : "translate-x-full"}`}
-      >
-        <div className="flex flex-col h-full">
-          <div className="flex items-center justify-between p-4 border-b border-surface-200">
-            <h2 className="text-lg font-semibold text-surface-900">Menu</h2>
-            <button
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center justify-center w-10 h-10 text-surface-500 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all"
-              aria-label="Close menu"
-            >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-surface-900/45 backdrop-blur-sm lg:hidden"
+            onClick={closeMobileMenu}
+            aria-hidden="true"
+          />
+          <aside
+            ref={mobileDrawerRef}
+            id="mobile-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            className="fixed inset-y-0 right-0 z-50 flex h-[100dvh] w-[min(92vw,390px)] flex-col bg-white shadow-[-20px_0_60px_rgba(15,23,42,0.2)] lg:hidden motion-safe:animate-drawerIn"
+          >
+            <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-surface-200 px-5">
+              <Logo />
+              <button
+                ref={mobileCloseRef}
+                type="button"
+                onClick={closeMobileMenu}
+                className="flex h-11 w-11 items-center justify-center rounded-full text-surface-700 motion-safe:transition-[color,background-color,transform] motion-safe:duration-150 hover:bg-surface-100 hover:text-surface-900 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                aria-label="Close menu"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-          </div>
-
-          <div className="p-4 border-b border-surface-200">
-            <form onSubmit={handleSearch} className="relative">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search products..."
-                className="w-full pl-10 pr-4 py-2.5 border border-surface-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-surface-50"
-              />
-              <svg
-                className="absolute left-3 top-3 text-surface-400 w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
-            </form>
-          </div>
-
-          <nav className="flex-1 overflow-y-auto p-4">
-            <div className="space-y-1">
-              {categories.map((category) => (
-                <Link
-                  key={category._id}
-                  to={`/category/${category.name.toLocaleLowerCase().split(" ").join("-").trim()}`}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block px-4 py-3 text-surface-700 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all font-medium"
-                >
-                  {category.name}
-                </Link>
-              ))}
+                <FiX className="h-5 w-5" aria-hidden="true" />
+              </button>
             </div>
 
-            {isAuthenticated && (
-              <div className="mt-6 pt-6 border-t border-surface-200">
+            <div className="border-b border-surface-200 p-5">
+              <form onSubmit={handleSearch} className="flex gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <label htmlFor="mobile-product-search" className="sr-only">
+                    Search products
+                  </label>
+                  <FiSearch
+                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-surface-500"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="mobile-product-search"
+                    type="search"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Search products"
+                    className="h-12 w-full rounded-full border border-surface-300 bg-surface-50 pl-12 pr-4 text-base text-surface-900 placeholder:text-surface-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                  />
+                </div>
                 <button
-                  onClick={() => {
-                    navigate("/cart");
-                    setMobileMenuOpen(false);
-                  }}
-                  className="flex items-center justify-between w-full px-4 py-3 text-surface-700 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all font-medium"
+                  type="submit"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-600 text-white motion-safe:transition-[background-color,transform] motion-safe:duration-150 hover:bg-primary-700 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+                  aria-label="Submit search"
+                >
+                  <FiSearch className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </form>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto px-5 py-6" aria-label="Mobile navigation">
+              <p className="mb-3 text-sm font-semibold text-surface-900">Shop by category</p>
+              <ul className="space-y-1">
+                {categoriesPending &&
+                  Array.from({ length: 4 }).map((_, index) => (
+                    <li key={index} className="h-12 animate-pulse rounded-xl bg-surface-100" />
+                  ))}
+                {!categoriesPending && categories.length === 0 && (
+                  <li>
+                    <Link
+                      to="/search"
+                      onClick={closeMobileMenu}
+                      className="flex min-h-12 items-center rounded-xl px-3 text-base font-semibold text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    >
+                      Shop products
+                    </Link>
+                  </li>
+                )}
+                {categories.map((category) => (
+                  <li key={category._id}>
+                    <Link
+                      to={categoryPath(category.name)}
+                      onClick={closeMobileMenu}
+                      className="flex min-h-12 items-center rounded-xl px-3 text-base font-semibold text-surface-700 motion-safe:transition-colors motion-safe:duration-150 hover:bg-primary-50 hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    >
+                      {category.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+
+              {isAuthenticated && (
+                <Link
+                  to="/cart"
+                  onClick={closeMobileMenu}
+                  className="mt-6 flex min-h-12 items-center justify-between rounded-xl bg-primary-50 px-4 font-semibold text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 >
                   <span className="flex items-center gap-3">
-                    <svg
-                      className="w-5 h-5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-                      />
-                    </svg>
-                    Shopping Cart
+                    <FiShoppingBag className="h-5 w-5" aria-hidden="true" />
+                    Cart
                   </span>
                   {totalItems > 0 && (
-                    <span className="flex items-center justify-center w-6 h-6 text-xs font-bold text-white bg-primary-600 rounded-full">
+                    <span className="rounded-full bg-accent-700 px-2 py-1 text-xs font-bold text-white">
                       {totalItems}
                     </span>
                   )}
-                </button>
-              </div>
-            )}
-          </nav>
+                </Link>
+              )}
+            </nav>
 
-          <div className="p-4 border-t border-surface-200">
-            {isAuthenticated ? (
-              <div onClick={() => setMobileMenuOpen(false)}>
-                <User />
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  to="/signup"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Sign Up
-                </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  fullWidth
-                  to="/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Login
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+            <div className="shrink-0 border-t border-surface-200 bg-surface-50 p-5">
+              {isAuthenticated ? (
+                <User placement="top" />
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    to="/login"
+                    onClick={closeMobileMenu}
+                    className="inline-flex min-h-12 items-center justify-center rounded-full border border-primary-300 bg-white px-4 text-sm font-semibold text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    to="/signup"
+                    onClick={closeMobileMenu}
+                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary-600 px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+                  >
+                    Sign up
+                  </Link>
+                </div>
+              )}
+            </div>
+          </aside>
+        </>
+      )}
     </>
   );
 }

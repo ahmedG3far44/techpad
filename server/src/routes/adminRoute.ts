@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { ExtendedRequest } from "../utils/types";
+import { ExtendedRequest, InsightDuration } from "../utils/types";
 import {
   getAdminInsights,
   getAllUsers,
@@ -73,8 +73,20 @@ router.get(
     try {
       const { duration } = req.params;
 
-      if (!duration) throw new Error("can't get the insights!!");
-      const result = await getAdminInsights({ duration });
+      const supportedDurations: InsightDuration[] = [
+        "today",
+        "yesterday",
+        "last-2-weeks",
+        "this-month",
+        "last-month",
+        "last-6-months",
+        "last-year",
+      ];
+      if (!supportedDurations.includes(duration as InsightDuration)) {
+        res.status(400).json("Unsupported insights date range");
+        return;
+      }
+      const result = await getAdminInsights({ duration: duration as InsightDuration });
 
       res.status(result?.statusCode || 200).json(result?.data);
     } catch (err: any) {

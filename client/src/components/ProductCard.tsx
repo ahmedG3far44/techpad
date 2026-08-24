@@ -1,184 +1,216 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { IProduct } from "../utils/types";
-import { HiShoppingCart, HiCheck } from "react-icons/hi";
-import { handlePrice } from "../utils/handlers";
-import { BiLeftArrowAlt, BiRightArrowAlt } from "react-icons/bi";
+import {
+  FiAlertCircle,
+  FiArrowUpRight,
+  FiCheck,
+  FiChevronLeft,
+  FiChevronRight,
+  FiShoppingBag,
+} from "react-icons/fi";
 
+import { IProduct } from "../utils/types";
+import { handlePrice } from "../utils/handlers";
 import useAuth from "../context/auth/AuthContext";
 import useCart from "../context/cart/CartContext";
 
-function ImageSlider({ images, thumbnail, title }: { images: string[]; thumbnail?: string; title?: string }) {
+interface ImageSliderProps {
+  images: string[];
+  thumbnail?: string;
+  title: string;
+  appearance: "default" | "catalog";
+}
+
+function ImageSlider({
+  images,
+  thumbnail,
+  title,
+  appearance,
+}: ImageSliderProps) {
+  const usableImages = Array.from(
+    new Set([thumbnail, ...images].filter((image): image is string => Boolean(image))),
+  );
+  if (usableImages.length === 0) usableImages.push("/placeholder.svg");
+
   const [active, setActive] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
+  const hasGallery = usableImages.length > 1;
 
-  const nextImage = () => {
-    setActive((prev) => (prev + 1) % images.length);
+  const showPrevious = () => {
+    setActive((current) =>
+      current === 0 ? usableImages.length - 1 : current - 1,
+    );
   };
 
-  const prevImage = () => {
-    setActive((prev) => (prev - 1 + images.length) % images.length);
+  const showNext = () => {
+    setActive((current) => (current + 1) % usableImages.length);
   };
-
-  const handleMouseEnter = () => {
-    setIsHovered(true);
-  };
-
-  const handleMouseLeave = () => {
-    setIsHovered(false);
-    setActive(0);
-  };
-
-  const mainImage = thumbnail && images.includes(thumbnail) ? thumbnail : images[0];
 
   return (
     <div
-      className="relative w-full aspect-square rounded-t-xl overflow-hidden bg-surface-100"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      className={`relative w-full overflow-hidden bg-surface-100 ${
+        appearance === "catalog" ? "aspect-[4/3]" : "aspect-square"
+      }`}
     >
       <img
-        src={mainImage || "/placeholder.svg"}
-        alt={title ? `${title} - image 1 of ${images.length}` : `Product image 1 of ${images.length}`}
+        src={usableImages[active] || "/placeholder.svg"}
+        alt={`${title}, image ${active + 1} of ${usableImages.length}`}
         loading="lazy"
-        className={`w-full h-full object-contain p-4 motion-safe:transition-all motion-safe:duration-500 ${
-          isHovered ? "scale-100" : "motion-safe:group-hover/card:scale-110"
-        }`}
+        className="catalog-image h-full w-full object-contain p-5 sm:p-6"
+        onError={(event) => {
+          event.currentTarget.src = "/placeholder.svg";
+        }}
       />
 
-      {isHovered && images.length > 1 && (
-        <>
-          <div className="absolute inset-0 bg-black/5 pointer-events-none" />
-          <img
-            src={images[active] || "/placeholder.svg"}
-            alt={title ? `${title} - image ${active + 1} of ${images.length}` : `Product image ${active + 1} of ${images.length}`}
-            className="absolute inset-0 w-full h-full object-contain p-4 motion-safe:transition-opacity motion-safe:duration-300"
-          />
-
+      {hasGallery && (
+        <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
           <button
-            onClick={prevImage}
-            className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 sm:w-8 sm:h-8 bg-white/90 hover:bg-white rounded-full flex items-center justify-center motion-safe:animate-fadeIn shadow-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-500 z-10"
-            aria-label="Previous image"
+            type="button"
+            onClick={showPrevious}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/95 text-surface-800 shadow-[0_8px_22px_rgba(15,23,42,0.16)] motion-safe:transition-[background-color,transform] motion-safe:duration-150 hover:bg-white motion-safe:active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+            aria-label={`Previous image of ${title}`}
           >
-            <BiLeftArrowAlt size={14} className="text-surface-700" aria-hidden="true" />
+            <FiChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
-
+          <span className="rounded-full bg-surface-900/80 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm" aria-live="polite">
+            {active + 1} / {usableImages.length}
+          </span>
           <button
-            onClick={nextImage}
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 sm:w-8 sm:h-8 bg-white/90 hover:bg-white rounded-full flex items-center justify-center motion-safe:animate-fadeIn shadow-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-500 z-10"
-            aria-label="Next image"
+            type="button"
+            onClick={showNext}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/95 text-surface-800 shadow-[0_8px_22px_rgba(15,23,42,0.16)] motion-safe:transition-[background-color,transform] motion-safe:duration-150 hover:bg-white motion-safe:active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+            aria-label={`Next image of ${title}`}
           >
-            <BiRightArrowAlt size={14} className="text-surface-700" aria-hidden="true" />
+            <FiChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
-
-          <div aria-live="polite" aria-atomic="true" className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 z-10">
-            {images.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setActive(i)}
-                className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full motion-safe:transition-all motion-safe:duration-300 ${
-                  i === active
-                    ? "bg-white w-3 sm:w-4 shadow-sm"
-                    : "bg-white/60 hover:bg-white/80"
-                }`}
-                aria-label={`View image ${i + 1}`}
-              />
-            ))}
-          </div>
-        </>
+        </div>
       )}
     </div>
   );
 }
 
-function ProductCard(product: IProduct) {
-  const { _id, title, images, thumbnail, price, stock } = product;
+interface ProductCardProps extends IProduct {
+  appearance?: "default" | "catalog";
+}
+
+function ProductCard({
+  _id,
+  title,
+  categoryName,
+  images,
+  thumbnail,
+  price,
+  stock,
+  appearance = "default",
+}: ProductCardProps) {
   const isOutOfStock = stock === 0;
   const isLowStock = stock > 0 && stock <= 10;
-
   const { isAuthenticated, user, token } = useAuth();
   const { cartItems, addItemToCart } = useCart();
   const navigate = useNavigate();
-
   const isInCart = cartItems.some((item) => item.productId === _id);
 
   const handleAddToCart = () => {
     if (!token) {
       navigate("/login");
-    } else {
-      addItemToCart({ productId: _id, quantity: 1, token });
+      return;
     }
-  };
-
-  const handleViewCart = () => {
-    navigate("/cart");
+    addItemToCart({ productId: _id, quantity: 1, token });
   };
 
   return (
-    <article role="group" aria-label={title} className="group/card relative flex flex-col h-full bg-white rounded-xl border border-surface-200 motion-safe:transition-all motion-safe:duration-300 hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/5">
+    <article
+      aria-label={title}
+      className={`group/card relative flex h-full flex-col overflow-hidden border border-surface-200 bg-white motion-safe:transition-[border-color,box-shadow,transform] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-primary-300 hover:shadow-[0_20px_50px_rgba(30,64,175,0.12)] motion-safe:hover:-translate-y-1 ${
+        appearance === "catalog" ? "rounded-2xl" : "rounded-xl"
+      }`}
+    >
       <div className="relative">
-        <ImageSlider images={images} thumbnail={thumbnail} title={title} />
+        <ImageSlider
+          images={images}
+          thumbnail={thumbnail}
+          title={title}
+          appearance={appearance}
+        />
 
         {isOutOfStock && (
-          <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] flex items-center justify-center rounded-t-xl">
-            <span className="bg-surface-900 text-white px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide">
-              Out of Stock
-            </span>
-          </div>
-        )}
-
-        {isLowStock && !isOutOfStock && (
-          <div className="absolute top-2 left-2">
-            <span className="bg-accent-500 text-white px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide shadow-sm">
-              Only {stock} left
+          <div className="absolute inset-0 flex items-center justify-center bg-white/75 backdrop-blur-[2px]">
+            <span className="rounded-full bg-surface-900 px-4 py-2 text-xs font-bold text-white">
+              Out of stock
             </span>
           </div>
         )}
       </div>
 
-      <div className="flex flex-col gap-2 p-3 sm:p-4 pt-3 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <span className="text-lg sm:text-xl font-bold text-primary-600 leading-none block">
-              {handlePrice(price)}
-            </span>
-            {!isOutOfStock && (
-              <span className="text-[11px] sm:text-xs text-surface-400 mt-0.5 block">
-                {stock > 10 ? "In Stock" : `${stock} remaining`}
-              </span>
-            )}
-          </div>
-
-          {!isOutOfStock && isAuthenticated && !user?.isAdmin && (
-            isInCart ? (
-              <button
-                onClick={handleViewCart}
-                className="flex-shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 min-w-[44px] min-h-[44px] rounded-lg text-xs sm:text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 motion-safe:transition-all motion-safe:duration-200 shadow-sm hover:shadow-md motion-safe:active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 cursor-pointer"
-                aria-label={isInCart ? "View Cart" : `Add ${title} to cart`}
-              >
-                <HiCheck className="w-4 h-4" />
-                <span className="hidden sm:inline">View Cart</span>
-              </button>
-            ) : (
-              <button
-                onClick={handleAddToCart}
-                className="flex-shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 min-w-[44px] min-h-[44px] rounded-lg text-xs sm:text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 motion-safe:transition-all motion-safe:duration-200 shadow-sm hover:shadow-md motion-safe:active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 cursor-pointer"
-                aria-label={`Add ${title} to cart`}
-              >
-                <HiShoppingCart className="w-4 h-4" />
-                <span className="hidden sm:inline">Add</span>
-              </button>
-            )
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="min-w-0">
+          {categoryName && (
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-primary-700">
+              {categoryName}
+            </p>
           )}
+          <Link
+            to={`/product/${_id}`}
+            className="block min-h-[2.5em] line-clamp-2 text-base font-extrabold leading-snug tracking-[-0.02em] text-surface-900 motion-safe:transition-colors motion-safe:duration-150 hover:text-primary-700 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+          >
+            {title}
+          </Link>
         </div>
 
-        <Link
-          to={`/product/${_id}`}
-          aria-label="View product details"
-          className="text-sm sm:text-base font-semibold text-surface-800 leading-snug line-clamp-2 hover:text-primary-600 motion-safe:transition-colors motion-safe:duration-200 focus:outline-none focus:text-primary-600"
-        >
-          {title}
-        </Link>
+        <div className="mt-5 flex items-end justify-between gap-3 border-t border-surface-100 pt-4">
+          <div className="min-w-0">
+            <p className="text-xl font-extrabold tracking-[-0.025em] text-primary-700 sm:text-2xl">
+              {handlePrice(price)}
+            </p>
+
+            <p
+              className={`mt-1 flex min-h-5 items-center gap-1.5 text-xs font-semibold ${
+                isOutOfStock
+                  ? "text-surface-500"
+                  : isLowStock
+                    ? "text-accent-700"
+                    : "text-surface-600"
+              }`}
+            >
+              {isOutOfStock ? (
+                <FiAlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : isLowStock ? (
+                <FiAlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <FiCheck className="h-3.5 w-3.5 shrink-0 text-primary-600" aria-hidden="true" />
+              )}
+              {isOutOfStock ? "Out of stock" : isLowStock ? `${stock} left` : "In stock"}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              to={`/product/${_id}`}
+              className="flex h-11 items-center justify-center gap-1.5 rounded-full border border-surface-200 bg-white px-3 text-xs font-bold text-surface-700 motion-safe:transition-[border-color,color,background-color,transform] motion-safe:duration-150 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 motion-safe:active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+            >
+              Details
+              <FiArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+
+            {!isOutOfStock && isAuthenticated && !user?.isAdmin && (
+              <button
+                type="button"
+                onClick={isInCart ? () => navigate("/cart") : handleAddToCart}
+                className={`flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-bold text-white shadow-sm motion-safe:transition-[background-color,box-shadow,transform] motion-safe:duration-150 motion-safe:active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                  isInCart
+                    ? "bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-500"
+                    : "bg-primary-600 hover:bg-primary-700 focus-visible:ring-primary-500"
+                }`}
+                aria-label={isInCart ? `View ${title} in cart` : `Add ${title} to cart`}
+              >
+                {isInCart ? (
+                  <><FiCheck className="h-4 w-4" aria-hidden="true" /> Cart</>
+                ) : (
+                  <><FiShoppingBag className="h-4 w-4" aria-hidden="true" /> Add</>
+                )}
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </article>
   );

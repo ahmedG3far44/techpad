@@ -10,7 +10,7 @@ import {
 } from "react-icons/fi";
 import { BiPackage } from "react-icons/bi";
 import { MdOutlineLocalShipping } from "react-icons/md";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { handlePrice } from "../utils/handlers";
 import { IAddress } from "../utils/types";
 import SEO from "../components/SEO";
@@ -35,7 +35,7 @@ function formatAddr(a: IAddress): string {
 }
 
 function CheckoutPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const {
     cartItems,
     totalAmount,
@@ -88,6 +88,14 @@ function CheckoutPage() {
   const finalTotal = totalAmount + shippingCost + taxAmount;
 
   const navigate = useNavigate();
+
+  if (
+    !user?.emailVerified ||
+    !user?.phoneVerified ||
+    !(user?.addresses?.length ?? 0)
+  ) {
+    return <Navigate to="/onboarding?checkout=1&redirect=/checkout" replace />;
+  }
 
   return (
     <div role="form" aria-label="Checkout form" className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8 px-4 sm:px-6 lg:px-8">

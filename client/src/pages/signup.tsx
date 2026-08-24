@@ -12,6 +12,7 @@ import { useState } from "react";
 import { register } from "../utils/handlers";
 import { Navigate } from "react-router-dom";
 import SEO from "../components/SEO";
+import SocialLoginButtons from "../components/SocialLoginButtons";
 
 import useAuth from "../context/auth/AuthContext";
 
@@ -36,7 +37,7 @@ function SignUpPage() {
   const [error, setError] = useState("");
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/onboarding" replace />;
   }
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -262,7 +263,8 @@ function SignUpPage() {
             </button>
           </form>
 
-          <div className="mt-6">
+          <div className="mt-6 space-y-5">
+            <SocialLoginButtons onSuccess={() => {}} />
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-surface-200"></div>

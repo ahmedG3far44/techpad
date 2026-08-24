@@ -6,6 +6,17 @@ enum UserStatus {
   BLOCKED = "blocked",
 }
 
+export enum UserProvider {
+  LOCAL = "local",
+  GOOGLE = "google",
+}
+
+export interface IOtp {
+  code: string;
+  expiresAt: Date;
+  attempts: number;
+}
+
 export interface IUser extends Document {
   firstName: string;
   lastName: string;
@@ -16,6 +27,12 @@ export interface IUser extends Document {
   isAdmin: boolean;
   status: UserStatus;
   addresses: IAddress[];
+  provider: UserProvider;
+  providerId?: string;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  emailOtp?: IOtp;
+  phoneOtp?: IOtp;
 }
 
 const addressSchema = new Schema<IAddress>(
@@ -38,6 +55,15 @@ const addressSchema = new Schema<IAddress>(
   { _id: false }
 );
 
+const otpSchema = new Schema<IOtp>(
+  {
+    code: { type: String },
+    expiresAt: { type: Date },
+    attempts: { type: Number, default: 0 },
+  },
+  { _id: false }
+);
+
 const userSchema = new Schema<IUser>(
   {
     firstName: {
@@ -55,7 +81,7 @@ const userSchema = new Schema<IUser>(
     },
     password: {
       type: String,
-      required: true,
+      default: "",
     },
     phone: {
       type: String,
@@ -78,6 +104,34 @@ const userSchema = new Schema<IUser>(
     addresses: {
       type: [addressSchema],
       default: [],
+    },
+    provider: {
+      type: String,
+      enum: Object.values(UserProvider),
+      required: true,
+      default: UserProvider.LOCAL,
+    },
+    providerId: {
+      type: String,
+      default: undefined,
+      sparse: true,
+      unique: true,
+    },
+    emailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    phoneVerified: {
+      type: Boolean,
+      default: false,
+    },
+    emailOtp: {
+      type: otpSchema,
+      select: false,
+    },
+    phoneOtp: {
+      type: otpSchema,
+      select: false,
     },
   },
   {

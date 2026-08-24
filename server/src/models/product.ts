@@ -5,6 +5,7 @@ interface IProduct extends Document {
   description: string;
   categoryId: Types.ObjectId;
   categoryName: string;
+  thumbnail: string;
   images?: string[];
   price: number;
   stock: number;

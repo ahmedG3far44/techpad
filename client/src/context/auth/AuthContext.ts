@@ -6,6 +6,7 @@ export interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   logUser: ({ user, token }: { user: User; token: string }) => void;
+  updateUser: (user: User, token?: string) => void;
   logOut: () => void;
 }
 
@@ -24,6 +25,7 @@ export const AuthContext = createContext<AuthContextType>({
   token: "",
   isAuthenticated: false,
   logUser: () => {},
+  updateUser: () => {},
   logOut: () => {},
 });
 

@@ -13,6 +13,7 @@ import AddAddress from "./pages/add-address";
 import CategoryPage from "./pages/categories";
 import SuccessOrder from "./pages/success-order";
 import SearchResults from "./pages/search";
+import OnboardingPage from "./pages/onboarding";
 import AboutPage from "./pages/about";
 import PrivacyPage from "./pages/privacy";
 import TermsPage from "./pages/terms";
@@ -66,6 +67,7 @@ function App() {
               <Route path="/terms" element={<TermsPage />} />
               <Route element={<ProtectedRoutes />}>
                 <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/onboarding" element={<OnboardingPage />} />
                 <Route path="/cart" element={<CartPage />} />
                 <Route path="/checkout" element={<CheckoutPage />} />
                 <Route path="/add-address" element={<AddAddress />} />

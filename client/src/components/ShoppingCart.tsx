@@ -1,4 +1,4 @@
-import { HiShoppingCart } from "react-icons/hi";
+import { FiShoppingBag } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 
 function ShoppingCart({ itemsCartNumber }: { itemsCartNumber: number }) {
@@ -7,21 +7,20 @@ function ShoppingCart({ itemsCartNumber }: { itemsCartNumber: number }) {
     navigate("/cart");
   };
   return (
-    <div
+    <button
+      type="button"
       onClick={handelNavigateToCart}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => { if (e.key === "Enter") handelNavigateToCart(); }}
-      className="relative flex items-center justify-center w-10 h-10 text-surface-600 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all cursor-pointer"
+      className="relative flex h-11 w-11 items-center justify-center rounded-full text-surface-600 motion-safe:transition-[color,background-color,transform] motion-safe:duration-150 hover:bg-primary-50 hover:text-primary-700 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+      aria-label={itemsCartNumber > 0 ? `Open cart with ${itemsCartNumber} items` : "Open cart"}
     >
       {itemsCartNumber > 0 && (
-        <span className="absolute -right-1 -top-0.5 w-5 h-5 text-[10px] flex justify-center items-center rounded-full bg-primary-600 text-white font-bold">
+        <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-700 px-1 text-[10px] font-bold text-white">
           {itemsCartNumber <= 9 ? itemsCartNumber : "9+"}
         </span>
       )}
 
-      <HiShoppingCart size={22} />
-    </div>
+      <FiShoppingBag className="h-5 w-5" aria-hidden="true" />
+    </button>
   );
 }
 

@@ -316,7 +316,11 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || "Failed to create order");
+        throw new Error(
+          typeof errorData === "string"
+            ? errorData
+            : errorData.message || "Failed to create order",
+        );
       }
 
       const order = await response.json();

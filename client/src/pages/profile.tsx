@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   FaUser,
   FaPhone,
@@ -10,6 +11,7 @@ import {
   FaCamera,
   FaStar,
   FaRegStar,
+  FaShieldAlt,
 } from "react-icons/fa";
 import { FaX } from "react-icons/fa6";
 import toast from "react-hot-toast";
@@ -108,6 +110,7 @@ function AddressForm({ address, onChange }: { address: IAddress; onChange: (a: I
 
 function ProfilePage() {
   const { user, token, logUser } = useAuth();
+  const navigate = useNavigate();
 
   const [profile, setProfile] = useState({
     firstName: user?.firstName || "",
@@ -122,7 +125,11 @@ function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
-  const [newAddress, setNewAddress] = useState<IAddress>({ ...emptyAddress(), isDefault: false });
+  const [newAddress, setNewAddress] = useState<IAddress>({
+    ...emptyAddress(),
+    isDefault: false,
+    phone: user?.phone || "",
+  });
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editAddress, setEditAddress] = useState<IAddress>(emptyAddress());
 
@@ -227,6 +234,9 @@ function ProfilePage() {
           phone: data.phone,
           profileImage: data.profileImage,
           isAdmin: data.isAdmin,
+          provider: data.provider,
+          emailVerified: data.emailVerified,
+          phoneVerified: data.phoneVerified,
           addresses: data.addresses,
         },
         token: token!,
@@ -454,6 +464,7 @@ function ProfilePage() {
                   </div>
                 </div>
               ) : (
+                <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {[
                     { icon: FaUser, label: "Full Name", value: `${profile.firstName} ${profile.lastName}` },
@@ -469,6 +480,37 @@ function ProfilePage() {
                     </div>
                   ))}
                 </div>
+                <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
+                      user?.emailVerified
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-amber-100 text-amber-700"
+                    }`}
+                  >
+                    <FaShieldAlt className="w-3 h-3" />
+                    Email {user?.emailVerified ? "Verified" : "Not verified"}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
+                      user?.phoneVerified
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-amber-100 text-amber-700"
+                    }`}
+                  >
+                    <FaShieldAlt className="w-3 h-3" />
+                    Phone {user?.phoneVerified ? "Verified" : "Not verified"}
+                  </span>
+                  {!user?.phoneVerified && (
+                    <button
+                      onClick={() => navigate("/onboarding?reverify=1")}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 text-white rounded-lg text-xs font-medium hover:bg-primary-700 transition-colors"
+                    >
+                      Verify phone number
+                    </button>
+                  )}
+                </div>
+                </>
               )}
             </div>
           </div>

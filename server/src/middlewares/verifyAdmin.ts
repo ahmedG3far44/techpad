@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import { Response, NextFunction } from "express";
 import { ExtendedRequest } from "./../utils/types";
 import { GenerateTokenParams } from "../services/userService";
+import userModel from "../models/user";
 
 const verifyAdmin = async (
   req: ExtendedRequest,
@@ -33,6 +34,16 @@ const verifyAdmin = async (
 
     if (!validUser.isAdmin) {
       res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+
+    const user = await userModel.findById(validUser.id).select("status");
+    if (!user) {
+      res.status(401).json({ error: "User no longer exists" });
+      return;
+    }
+    if (user.status === "blocked") {
+      res.status(403).json({ error: "Your account has been blocked" });
       return;
     }
 

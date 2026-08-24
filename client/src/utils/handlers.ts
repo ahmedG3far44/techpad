@@ -65,6 +65,88 @@ export const logout = async () => {
   return;
 };
 
+const authHeaders = (token?: string | null) => ({
+  "Content-Type": "application/json",
+  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+});
+
+export const getUserProfile = async ({ token }: { token: string }) => {
+  const response = await fetch(`${BASE_URL}/user/profile`, {
+    headers: authHeaders(token),
+  });
+  if (!response.ok) {
+    const message = await response.json().catch(() => "Failed to load account status");
+    throw new Error(typeof message === "string" ? message : "Failed to load account status");
+  }
+  return response.json();
+};
+
+export const sendEmailOtp = async ({ token }: { token: string }) => {
+  const response = await fetch(`${BASE_URL}/user/send-email-otp`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  if (!response.ok) {
+    const message = await response.json().catch(() => "Failed to send email code");
+    throw new Error(typeof message === "string" ? message : "Failed to send email code");
+  }
+  return response.json();
+};
+
+export const verifyEmailOtp = async ({ token, otp }: { token: string; otp: string }) => {
+  const response = await fetch(`${BASE_URL}/user/verify-email-otp`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ otp }),
+  });
+  if (!response.ok) {
+    const message = await response.json().catch(() => "Invalid verification code");
+    throw new Error(typeof message === "string" ? message : "Invalid verification code");
+  }
+  return response.json();
+};
+
+export const sendPhoneOtp = async ({ token, phone }: { token: string; phone: string }) => {
+  const response = await fetch(`${BASE_URL}/user/send-phone-otp`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ phone }),
+  });
+  if (!response.ok) {
+    const message = await response.json().catch(() => "Failed to send phone code");
+    throw new Error(typeof message === "string" ? message : "Failed to send phone code");
+  }
+  return response.json();
+};
+
+export const verifyPhoneOtp = async ({ token, otp }: { token: string; otp: string }) => {
+  const response = await fetch(`${BASE_URL}/user/verify-phone-otp`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ otp }),
+  });
+  if (!response.ok) {
+    const message = await response.json().catch(() => "Invalid verification code");
+    throw new Error(typeof message === "string" ? message : "Invalid verification code");
+  }
+  return response.json();
+};
+
+export const googleLogin = async (idToken: string) => {
+  const response = await fetch(`${BASE_URL}/user/google-login`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ idToken }),
+  });
+  if (!response.ok) {
+    const message = await response.json().catch(() => "Google sign-in failed");
+    throw new Error(typeof message === "string" ? message : "Google sign-in failed");
+  }
+  return response.json();
+};
+
 export const getAllProducts = async (): Promise<IProduct[]> => {
   try {
     const response = await fetch(`${BASE_URL}/product`);
@@ -75,7 +157,7 @@ export const getAllProducts = async (): Promise<IProduct[]> => {
     return products;
   } catch (err) {
     console.error(err);
-    return [] as IProduct[];
+    throw err;
   }
 };
 
@@ -175,9 +257,9 @@ export const createOrder = async ({
     const order = await response.json();
 
     return order;
-  } catch (err: any) {
-    console.error(err?.message);
-    return err?.message;
+  } catch (err: unknown) {
+    console.error(err instanceof Error ? err.message : err);
+    return err instanceof Error ? err.message : "Failed to create order";
   }
 };
 

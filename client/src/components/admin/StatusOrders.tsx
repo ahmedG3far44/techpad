@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { LuTimer } from "react-icons/lu";
 import { HiOutlineCash } from "react-icons/hi";
 import { HiOutlineTruck } from "react-icons/hi2";
@@ -7,42 +6,15 @@ import { InsightsCardSkeleton } from "./SalesInsights";
 
 import InsightsCard from "./InsightsCard";
 
-import useAuth from "../../context/auth/AuthContext";
-
-const BASE_URL = import.meta.env.VITE_BASE_URL as string;
-
-function StatusOrders() {
-  const [pending, setPending] = useState(false);
-  const [statusOrders, setOrderStatus] = useState({
-    pending: 0,
-    shipped: 0,
-    delivered: 0,
-    totalOrders: 0,
-  });
-  const { token } = useAuth();
-  useEffect(() => {
-    if (!token) return;
-    async function getStatusOrders() {
-      try {
-        setPending(true);
-        const response = await fetch(`${BASE_URL}/admin/orders-insights`, {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        if (!response.ok) throw new Error("can't get admin orders insights");
-        const data = await response.json();
-        setOrderStatus({ ...data });
-        return;
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setPending(false);
-      }
-    }
-    getStatusOrders();
-  }, [token]);
+function StatusOrders({
+  statusCounts: statusOrders,
+  pending,
+  rangeLabel,
+}: {
+  statusCounts: { pending: number; shipped: number; delivered: number; totalOrders: number };
+  pending: boolean;
+  rangeLabel: string;
+}) {
 
   const ordersInfo = [
     {
@@ -86,7 +58,7 @@ function StatusOrders() {
               name={card.name}
               icon={card.icon}
               money={card.money}
-              info={`The number of ${card.name}`}
+              info={`${rangeLabel}`}
               prefix={card.prefix}
             />
           )}

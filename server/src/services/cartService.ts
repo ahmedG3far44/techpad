@@ -1,5 +1,5 @@
 
-import { CheckoutCartParams, IProductItem } from "../utils/types";
+import { CheckoutCartParams, IAddress, IProductItem } from "../utils/types";
 
 import cartModel from "./../models/cart";
 import userModel from "../models/user";
@@ -21,6 +21,33 @@ interface GetActiveCartParams {
   userId: string;
 }
 
+const refreshCartThumbnails = async (cart: { items: IProductItem[]; save: () => Promise<unknown> }) => {
+  const productIds = cart.items.map((item) => item.productId);
+  if (productIds.length === 0) return;
+
+  const products = await productModel
+    .find({ _id: { $in: productIds } })
+    .select("thumbnail images")
+    .lean();
+  const thumbnails = new Map(
+    products.map((product) => [
+      product._id.toString(),
+      product.thumbnail || product.images?.[0] || "",
+    ]),
+  );
+
+  let changed = false;
+  for (const item of cart.items) {
+    const thumbnail = thumbnails.get(item.productId.toString());
+    if (thumbnail && item.product.thumbnail !== thumbnail) {
+      item.product.thumbnail = thumbnail;
+      changed = true;
+    }
+  }
+
+  if (changed) await cart.save();
+};
+
 export const getActiveCart = async ({ userId }: GetActiveCartParams) => {
   try {
     let cart = await cartModel.findOne({ userId, status: "ACTIVE" });
@@ -28,6 +55,7 @@ export const getActiveCart = async ({ userId }: GetActiveCartParams) => {
       cart = await createUserCart({ userId });
       return cart;
     }
+    await refreshCartThumbnails(cart);
     return cart;
   } catch (err) {
     return {
@@ -79,7 +107,7 @@ export const addProductToCart = async ({
       productId,
       product: {
         title: product.title,
-        thumbnail: product.images?.[0] || "",
+        thumbnail: product.thumbnail || product.images?.[0] || "",
         description: product.description,
         categoryId: product.categoryId.toString(),
         categoryName: product.categoryName,
@@ -216,6 +244,28 @@ export const clearCart = async ({ userId }: ClearCartParams) => {
   }
 };
 
+const hasRequiredAddressFields = (address?: IAddress): address is IAddress =>
+  Boolean(
+    address?.street?.trim() &&
+      address.state?.trim() &&
+      address.country?.trim(),
+  );
+
+const addressSignature = (address: IAddress): string =>
+  [
+    address.label,
+    address.street,
+    address.building,
+    address.floor,
+    address.apartment,
+    address.area,
+    address.state,
+    address.country,
+    address.phone,
+  ]
+    .map((value) => (value || "").trim().toLowerCase())
+    .join("|");
+
 export const checkout = async ({ userId, shipInfo }: CheckoutCartParams) => {
   try {
     const cart = await getActiveCart({ userId });
@@ -224,6 +274,40 @@ export const checkout = async ({ userId, shipInfo }: CheckoutCartParams) => {
     }
     if (!cart.items.length) {
       return { data: "can't checkout cart is empty", statusCode: 400 };
+    }
+
+    const customer = await userModel.findById(userId);
+    if (!customer) {
+      return { data: "User not found!", statusCode: 404 };
+    }
+
+    if (!customer.emailVerified) {
+      return {
+        data: "Please verify your email before placing the order",
+        statusCode: 403,
+      };
+    }
+
+    if (!customer.phoneVerified) {
+      return {
+        data: "Please verify your phone number before placing the order",
+        statusCode: 403,
+      };
+    }
+
+    const requestedAddress = shipInfo?.address;
+    const savedAddress = customer.addresses.find(
+      (address) =>
+        hasRequiredAddressFields(address) &&
+        hasRequiredAddressFields(requestedAddress) &&
+        addressSignature(address) === addressSignature(requestedAddress),
+    );
+
+    if (!savedAddress) {
+      return {
+        data: "Please select a saved delivery address before placing the order",
+        statusCode: 403,
+      };
     }
 
     let orderItems = [];
@@ -244,10 +328,13 @@ export const checkout = async ({ userId, shipInfo }: CheckoutCartParams) => {
       }
 
  
+      const productThumbnail = product.thumbnail || product.images?.[0] || "";
       const productOrder = {
         productTitle: product.title || "",
         productDescription: product.description || null,
-        productImages: product.images?.[0] || "",
+        productThumbnail,
+        // Retained for old clients that still read productImages.
+        productImages: productThumbnail,
         productPrice: product.price,
         quantity: item.quantity,
       };
@@ -286,12 +373,7 @@ export const checkout = async ({ userId, shipInfo }: CheckoutCartParams) => {
       );
     }
 
-    const customer = await userModel.findById(userId);
-    if (!customer) {
-      return { data: "User not found!", statusCode: 404 };
-    }
-
-    const addr = shipInfo?.address;
+    const addr = savedAddress;
     const addressStr = addr
       ? [
           addr.building && `Building ${addr.building}`,
@@ -313,7 +395,7 @@ export const checkout = async ({ userId, shipInfo }: CheckoutCartParams) => {
         email: customer.email,
         address: addressStr,
         area: addr ? `${addr.area}, ${addr.state}` : "",
-        phone: addr?.phone || "",
+        phone: addr?.phone || customer.phone,
       },
       userId,
       totalOrderPrice: cart.totalAmount,

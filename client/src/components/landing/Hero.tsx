@@ -1,320 +1,257 @@
-import { useState, useEffect } from "react";
+import { useRef, type PointerEvent } from "react";
 import { Link } from "react-router-dom";
-import { useCategory } from "../../context/category/CategoryContext";
-import { handlePrice } from "../../utils/handlers";
-import Button from "../Button";
-
 import {
-  FaShippingFast,
-  FaMoneyBillWave,
-  FaShieldAlt,
-  FaCertificate,
-  FaChevronLeft,
-  FaChevronRight,
-} from "react-icons/fa";
+  FiArrowRight,
+  FiArrowUpRight,
+  FiCheck,
+  FiMonitor,
+  FiPackage,
+} from "react-icons/fi";
 
-interface CountdownProps {
-  targetHours: number;
-  targetMinutes: number;
-  targetSeconds: number;
-}
+import { useCategory } from "../../context/category/CategoryContext";
+import { categoryPath } from "../../utils/categoryPath";
 
-const Countdown: React.FC<CountdownProps> = ({
-  targetHours,
-  targetMinutes,
-  targetSeconds,
-}) => {
-  const [time, setTime] = useState({
-    hours: targetHours,
-    minutes: targetMinutes,
-    seconds: targetSeconds,
+const fallbackHeroImage =
+  "https://images.unsplash.com/photo-1622979135225-d2ba269cf1ac?w=1200&h=1200&fit=crop";
+
+function Hero() {
+  const categoryDragRef = useRef({
+    active: false,
+    moved: false,
+    pointerId: 0,
+    startX: 0,
+    scrollLeft: 0,
   });
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTime((prev) => {
-        let { hours, minutes, seconds } = prev;
-        if (seconds > 0) seconds--;
-        else if (minutes > 0) { minutes--; seconds = 59; }
-        else if (hours > 0) { hours--; minutes = 59; seconds = 59; }
-        return { hours, minutes, seconds };
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  return (
-    <div className="flex gap-2">
-      <TimeUnit value={time.hours} label="Hours" />
-      <span className="text-white/60 text-xl font-bold">:</span>
-      <TimeUnit value={time.minutes} label="Mins" />
-      <span className="text-white/60 text-xl font-bold">:</span>
-      <TimeUnit value={time.seconds} label="Secs" />
-    </div>
+  const {
+    categories,
+    pending,
+    error,
+    getAllCategories,
+  } = useCategory();
+  const leadCategory = categories[0];
+  const supportingCategories = categories.slice(1, 3);
+  const totalProducts = categories.reduce(
+    (total, category) => total + (category.numberOfProducts || 0),
+    0,
   );
-};
 
-const TimeUnit: React.FC<{ value: number; label: string }> = ({ value, label }) => (
-  <div className="flex flex-col items-center bg-white/15 backdrop-blur-sm rounded-lg px-3 py-2 min-w-[60px] border border-white/10">
-    <span className="text-2xl font-bold text-white">
-      {String(value).padStart(2, "0")}
-    </span>
-    <span className="text-[10px] text-white/70 uppercase tracking-wider">{label}</span>
-  </div>
-);
+  const handleCategoryPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
 
-interface FeatureCardProps {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}
-
-const FeatureCard: React.FC<FeatureCardProps> = ({ icon, title, description }) => (
-  <div className="bg-white rounded-xl p-5 flex items-start gap-4 border border-surface-200 hover:border-primary-200 hover:shadow-md hover:shadow-primary-500/5 transition-all duration-300 group">
-    <div className="text-primary-600 text-xl mt-1 group-hover:scale-110 transition-transform duration-300">{icon}</div>
-    <div>
-      <h3 className="font-semibold text-surface-900 mb-0.5">{title}</h3>
-      <p className="text-sm text-surface-500">{description}</p>
-    </div>
-  </div>
-);
-
-const Hero: React.FC = () => {
-  const [categoryPage, setCategoryPage] = useState(0);
-  const { categories } = useCategory();
-
-  const getItemsPerPage = () => {
-    if (typeof window !== "undefined") {
-      if (window.innerWidth < 640) return 2;
-      if (window.innerWidth < 1024) return 4;
-      return 5;
-    }
-    return 5;
-  };
-
-  const [itemsPerPage, setItemsPerPage] = useState(getItemsPerPage());
-
-  useEffect(() => {
-    const handleResize = () => {
-      setItemsPerPage(getItemsPerPage());
-      setCategoryPage(0);
+    const rail = event.currentTarget;
+    categoryDragRef.current = {
+      active: true,
+      moved: false,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      scrollLeft: rail.scrollLeft,
     };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  const totalPages = Math.ceil(categories.length / itemsPerPage);
-  const startIndex = categoryPage * itemsPerPage;
-  const visibleCategories = categories.slice(startIndex, startIndex + itemsPerPage);
-
-  const handlePrevCategory = () => {
-    setCategoryPage((prev) => (prev > 0 ? prev - 1 : totalPages - 1));
+    rail.setPointerCapture(event.pointerId);
   };
 
-  const handleNextCategory = () => {
-    setCategoryPage((prev) => (prev < totalPages - 1 ? prev + 1 : 0));
+  const handleCategoryPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = categoryDragRef.current;
+    if (!drag.active || drag.pointerId !== event.pointerId) return;
+
+    const distance = event.clientX - drag.startX;
+    if (Math.abs(distance) > 4) drag.moved = true;
+    if (!drag.moved) return;
+
+    event.preventDefault();
+    event.currentTarget.scrollLeft = drag.scrollLeft - distance;
+  };
+
+  const stopCategoryDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = categoryDragRef.current;
+    if (!drag.active || drag.pointerId !== event.pointerId) return;
+
+    categoryDragRef.current.active = false;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10">
-      {/* Main Hero Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-10">
-        {/* Main Banner */}
-        <div role="region" aria-label="Hero banner" className="lg:col-span-2 relative overflow-hidden rounded-2xl bg-gradient-to-br from-surface-900 via-surface-800 to-primary-900">
-          <div className="absolute -top-20 -right-20 w-72 h-72 bg-primary-500/20 rounded-full blur-3xl" />
-          <div className="absolute -bottom-10 -left-10 w-56 h-56 bg-accent-500/10 rounded-full blur-3xl" />
-          <div className="relative z-10 flex flex-col lg:flex-row items-center p-6 sm:p-8 lg:p-12 min-h-[320px] lg:min-h-[400px]">
-            <div className="flex-1 text-center lg:text-left mb-6 lg:mb-0">
-              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-1.5 mb-4 sm:mb-6">
-                <span className="w-2 h-2 rounded-full bg-accent-400 animate-pulse-slow" />
-                <span className="text-xs font-medium text-white/90">New Arrivals Weekly</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-bold text-white mb-3 sm:mb-4 leading-tight">
-                The Best Place To
-                <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent-400 via-accent-300 to-primary-300">
-                  Find & Buy Tech
-                </span>
-              </h1>
-              <p className="text-surface-300 text-sm sm:text-base mb-6 sm:mb-8 max-w-lg mx-auto lg:mx-0">
-                Premium PC accessories and peripherals curated for performance and style.
-              </p>
-              <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 justify-center lg:justify-start">
-                <Button variant="primary" size="lg" to="/category/keyboards">
-                  Shop Now
-                </Button>
-                <Button variant="ghost" size="lg" to="/category/mice" className="text-white hover:text-white hover:bg-white/10">
-                  Explore Products
-                </Button>
-              </div>
-              <div className="flex items-center gap-3 sm:gap-4 mt-6 sm:mt-8 justify-center lg:justify-start">
-                <div className="flex -space-x-2">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="w-8 h-8 rounded-full border-2 border-white bg-primary-600 flex items-center justify-center text-white text-xs font-bold">
-                      {i}
-                    </div>
-                  ))}
-                </div>
-                <span className="text-surface-400 text-xs sm:text-sm">
-                  <strong className="text-white font-semibold">5000+</strong> happy customers
-                </span>
-              </div>
-            </div>
-            <div className="flex-1 flex justify-center items-center">
-              <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-tr from-primary-500/30 to-accent-500/30 rounded-full blur-2xl animate-pulse-slow" />
-                <img
-                  src="https://images.unsplash.com/photo-1622979135225-d2ba269cf1ac?w=500&h=500&fit=crop"
-                  alt="Wireless headset and keyboard on desk"
-                  role="img"
-                  aria-label="Tech products showcase"
-                  className="relative w-full max-w-[280px] sm:max-w-[320px] lg:max-w-[380px] object-contain drop-shadow-2xl animate-float"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Side Cards */}
-        <div className="flex flex-col gap-4 sm:gap-6">
-          {/* Flash Deal */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-accent-600 via-accent-500 to-orange-500 p-5 sm:p-6">
-            <div className="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full blur-2xl" />
-            <div className="relative z-10">
-              <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-sm rounded-full px-3 py-1 mb-3">
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse-slow" />
-                <span className="text-[10px] font-semibold text-white uppercase tracking-wider">Limited Deal</span>
-              </div>
-              <p className="text-sm text-white/80 mb-3">Offer ends in:</p>
-              <Countdown targetHours={7} targetMinutes={23} targetSeconds={53} />
-              <div className="mt-4 flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-white/70">Wireless Headset</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xl font-bold text-white">{handlePrice(199)}</span>
-                    <span className="text-sm text-white/60 line-through">{handlePrice(299)}</span>
+    <>
+      <section aria-labelledby="hero-title" className="px-4 pb-12 pt-4 sm:px-6 sm:pb-16 sm:pt-6 lg:px-8">
+        <div className="mx-auto max-w-[1400px]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(250px,1fr)]">
+            <div className="hero-stage grid min-h-[580px] overflow-hidden rounded-[28px] border border-primary-100 bg-white shadow-[0_24px_70px_rgba(30,64,175,0.12)] lg:grid-cols-[0.9fr_1.1fr]">
+              <div className="relative z-10 flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-12 xl:px-14">
+                <div className="hero-copy max-w-[580px]">
+                  <h1 id="hero-title" className="hero-enter hero-enter-2 mt-6 text-[clamp(2.6rem,6vw,4.25rem)] font-extrabold leading-[0.9] tracking-[-0.055em] text-surface-900">
+                    Find Your Perfect Tech Accessories Here.
+                  </h1>
+                  <p className="hero-enter hero-enter-3 mt-6 max-w-[44ch] text-base leading-7 text-surface-600 sm:text-lg">
+                    Discover the latest in tech with our curated selection of high-quality gadgets.
+                  </p>
+                  <div className="hero-enter hero-enter-4 mt-8 flex flex-wrap items-center gap-4">
+                    <Link to="/search" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-primary-600 px-6 text-sm font-bold text-white shadow-[0_10px_28px_rgba(37,99,235,0.25)] transition hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2">
+                      View all products
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-900">
+                        <FiArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    </Link>
                   </div>
                 </div>
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/10 flex items-center justify-center text-white text-lg font-bold border-2 border-white/20">
-                  -33%
-                </div>
               </div>
-            </div>
-          </div>
 
-          {/* Save Banner */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-surface-900 via-surface-800 to-accent-900 p-5 sm:p-6">
-            <div className="absolute -bottom-6 -right-6 w-32 h-32 bg-accent-500/10 rounded-full blur-2xl" />
-            <div className="relative z-10">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs text-accent-300 font-medium mb-1">FLASH SALE</p>
-                  <h3 className="text-lg sm:text-xl font-bold text-white leading-tight">
-                    Save Big on
-                    <br />
-                    Premium Gear
-                  </h3>
-                </div>
-                <div className="bg-accent-500 rounded-lg px-3 py-2 text-center">
-                  <p className="text-[10px] text-white/80 uppercase">Save</p>
-                  <p className="text-2xl font-black text-white">40%</p>
+              <figure className="hero-enter hero-enter-3 relative min-h-[360px] overflow-hidden bg-primary-50 lg:min-h-full">
+                <div className="absolute inset-5 rounded-[24px] " />
+                <img src={fallbackHeroImage} alt="" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-primary-900/45 via-transparent to-white/10" />
+                <figcaption className="absolute bottom-6 left-6 right-6 flex items-center justify-between gap-4 rounded-2xl border border-white/80 bg-white/95 p-4 shadow-[0_16px_40px_rgba(15,23,42,0.16)] backdrop-blur sm:bottom-8 sm:left-8 sm:right-8 sm:p-5">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary-700">Featured category</p>
+                    <p className="mt-1 truncate text-xl font-extrabold tracking-[-0.03em] text-surface-900">{leadCategory?.name || "PC peripherals"}</p>
+                  </div>
+                  <Link to={leadCategory ? categoryPath(leadCategory.name) : "/search"} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-900 text-white hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2" aria-label={leadCategory ? `Shop ${leadCategory.name}` : "Shop products"}>
+                    <FiArrowUpRight className="h-5 w-5" aria-hidden="true" />
+                  </Link>
+                </figcaption>
+              </figure>
+            </div>
+
+            <aside className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1" aria-label="Popular categories">
+              <div className="rounded-[24px] border border-surface-200 bg-white p-5">
+                <p className="text-sm font-bold text-surface-900">Popular categories</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {(categories.length ? categories.slice(0, 5) : [{ _id: "headsets", name: "Headsets", image: "", numberOfProducts: 0 }]).map((category, index) => (
+                    <Link key={category._id} to={categoryPath(category.name)} className="flex h-11 items-center gap-2 rounded-full border border-surface-200 bg-surface-50 px-3 text-xs font-bold text-surface-700 hover:border-primary-300 hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                      <span className={`h-3 w-3 rounded-full ${index === 0 ? "bg-primary-500" : index === 1 ? "bg-accent-500" : "bg-surface-400"}`} aria-hidden="true" />
+                      {category.name}
+                    </Link>
+                  ))}
                 </div>
               </div>
-              <div className="mt-3">
-                <Link
-                  to="/category/monitors"
-                  className="inline-flex items-center gap-1.5 text-xs text-accent-300 hover:text-accent-200 font-medium transition-colors"
-                >
-                  Shop Monitors
-                  <FaChevronRight size={10} />
+
+              {supportingCategories.map((category, index) => (
+                <Link key={category._id} to={categoryPath(category.name)} className="group relative min-h-[220px] overflow-hidden rounded-[24px] border border-surface-200 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2">
+                  <img src={category.image} alt="" className="absolute inset-0 h-full w-full object-cover max-h-full max-w-full" loading="eager" onError={(event) => { event.currentTarget.src = "/placeholder.png"; }} />
+                  <div className="absolute inset-0 bg-gradient-to-t from-surface-900/80 via-surface-900/5 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 text-white">
+                    <div><p className="text-xs font-semibold text-white/75">{index === 0 ? "Made for focus" : "Built for clarity"}</p><p className="mt-1 text-lg font-extrabold">{category.name}</p></div>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-surface-900"><FiArrowUpRight className="h-4 w-4" aria-hidden="true" /></span>
+                  </div>
                 </Link>
-              </div>
-            </div>
+              ))}
+            </aside>
+          </div>
+
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <div className="flex min-h-28 items-center gap-4 rounded-[22px] border border-surface-200 bg-white p-5"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-primary-700"><FiPackage className="h-5 w-5" aria-hidden="true" /></span><div><p className="text-lg font-extrabold text-surface-900">{totalProducts ? `${totalProducts}+ products` : "Live inventory"}</p><p className="mt-1 text-sm text-surface-600">Real stock, ready to browse.</p></div></div>
+            <div className="flex min-h-28 items-center gap-4 rounded-[22px] border border-surface-200 bg-white p-5"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-600 text-white"><FiMonitor className="h-5 w-5" aria-hidden="true" /></span><div><p className="text-lg font-extrabold text-surface-900">Complete your setup</p><p className="mt-1 text-sm text-surface-600">Work, play, and create better.</p></div></div>
+            <div className="flex min-h-28 items-center gap-4 rounded-[22px] border border-surface-200 bg-white p-5"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-50 text-accent-700"><FiCheck className="h-5 w-5" aria-hidden="true" /></span><div><p className="text-lg font-extrabold text-surface-900">Clear checkout</p><p className="mt-1 text-sm text-surface-600">Review every cost before ordering.</p></div></div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Features Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-10 sm:mb-14">
-        <FeatureCard icon={<FaShippingFast />} title="Free Shipping" description="Orders above ₹1000" />
-        <FeatureCard icon={<FaMoneyBillWave />} title="Cash On Delivery" description="Available for most areas" />
-        <FeatureCard icon={<FaShieldAlt />} title="Secure Payment" description="Safe shopping guaranteed" />
-        <FeatureCard icon={<FaCertificate />} title="Warranty Policy" description="30 days money back" />
-      </div>
-
-      {/* Category Section */}
-      <div className="mb-8 sm:mb-12">
-        <div className="flex items-center justify-between mb-6 sm:mb-8">
-          <div>
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-surface-900">
-              Shop by Category
+      <section aria-labelledby="category-title" className="pb-10 sm:pb-12 lg:pb-14">
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+          <div className="mb-7 max-w-2xl sm:mb-9">
+            <h2
+              id="category-title"
+              className="text-balance text-3xl font-extrabold tracking-[-0.035em] text-surface-900 sm:text-4xl lg:text-5xl"
+            >
+              Find your part of the setup.
             </h2>
-            <p className="text-sm text-surface-500 mt-1">Browse our curated collections</p>
+            <p className="mt-3 max-w-[58ch] text-base leading-7 text-surface-600">
+              Browse the catalog by the gear you need, with live categories and direct product paths.
+            </p>
           </div>
-          <div className="flex gap-2">
-            <button
-              onClick={handlePrevCategory}
-              disabled={totalPages <= 1}
-              className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-surface-100 hover:bg-surface-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-surface-600"
-              aria-label="Previous"
-            >
-              <FaChevronLeft className="text-xs sm:text-sm" />
-            </button>
-            <button
-              onClick={handleNextCategory}
-              disabled={totalPages <= 1}
-              className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-white"
-              aria-label="Next"
-            >
-              <FaChevronRight className="text-xs sm:text-sm" />
-            </button>
-          </div>
-        </div>
 
-        <div className="relative overflow-hidden">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-            {visibleCategories.map((category) => (
-              <Link
-                key={category._id}
-                to={`/category/${category.name.toLocaleLowerCase().split(" ").join("-").trim()}`}
-                className="group relative bg-white rounded-xl border border-surface-200 p-3 sm:p-4 lg:p-5 flex flex-col items-center justify-center hover:border-primary-300 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-300"
-              >
-                <div className="w-full aspect-square mb-3 overflow-hidden rounded-lg bg-surface-50">
-                  <img
-                    src={category.image}
-                    alt={category.name}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
+          {pending && categories.length === 0 && (
+            <div className="grid grid-flow-col auto-cols-[78%] gap-4 overflow-hidden sm:auto-cols-[44%] lg:auto-cols-[23%]" aria-label="Loading categories">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div key={index} className="overflow-hidden rounded-2xl border border-surface-200 bg-white">
+                  <div className="aspect-[4/3] animate-pulse bg-surface-200" />
+                  <div className="space-y-2 p-5">
+                    <div className="h-5 w-2/3 animate-pulse rounded bg-surface-200" />
+                    <div className="h-4 w-1/3 animate-pulse rounded bg-surface-100" />
+                  </div>
                 </div>
-                <span className="text-xs sm:text-sm font-medium text-surface-700 text-center group-hover:text-primary-600 transition-colors line-clamp-2">
-                  {category.name}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
+              ))}
+            </div>
+          )}
 
-        {totalPages > 1 && (
-          <div role="tablist" aria-label="Category pages" className="flex justify-center gap-2 mt-6">
-            {Array.from({ length: totalPages }).map((_, index) => (
+          {!pending && error && categories.length === 0 && (
+            <div className="flex flex-col items-start rounded-2xl border border-surface-200 bg-white p-6 sm:p-8" role="status">
+              <p className="text-lg font-bold text-surface-900">Categories are unavailable right now.</p>
+              <p className="mt-2 text-sm leading-6 text-surface-600">Try loading the catalog again.</p>
               <button
-                key={index}
-                role="tab"
-                aria-selected={index === categoryPage}
-                onClick={() => setCategoryPage(index)}
-                className={`h-2 rounded-full transition-all duration-300 ${
-                  index === categoryPage
-                    ? "bg-primary-600 w-6"
-                    : "bg-surface-300 hover:bg-surface-400 w-2"
-                }`}
-                aria-label={`Page ${index + 1}`}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+                type="button"
+                onClick={() => void getAllCategories()}
+                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-primary-600 px-5 text-sm font-bold text-white motion-safe:transition-[background-color,transform] motion-safe:duration-150 hover:bg-primary-700 motion-safe:active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+              >
+                Retry categories
+              </button>
+            </div>
+          )}
+
+          {categories.length > 0 && (
+            <div
+              className="category-rail grid snap-x snap-mandatory grid-flow-col auto-cols-[78%] gap-4 overflow-x-auto pb-3 select-none sm:auto-cols-[44%] lg:auto-cols-[23%] lg:cursor-grab lg:active:cursor-grabbing"
+              aria-label="Product categories. Drag horizontally to browse categories."
+              tabIndex={0}
+              onPointerDown={handleCategoryPointerDown}
+              onPointerMove={handleCategoryPointerMove}
+              onPointerUp={stopCategoryDrag}
+              onPointerCancel={stopCategoryDrag}
+              onClickCapture={(event) => {
+                if (categoryDragRef.current.moved) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  categoryDragRef.current.moved = false;
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+                event.preventDefault();
+                event.currentTarget.scrollBy({
+                  left: event.key === "ArrowRight" ? 320 : -320,
+                  behavior: "smooth",
+                });
+              }}
+            >
+              {categories.map((category) => (
+                <Link
+                  key={category._id}
+                  to={categoryPath(category.name)}
+                  className="group snap-start overflow-hidden rounded-2xl border border-surface-200 bg-white motion-safe:transition-[border-color,box-shadow,transform] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-primary-200 hover:shadow-[0_18px_46px_rgba(30,64,175,0.12)] motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+                >
+                  <div className="aspect-[4/3] overflow-hidden bg-surface-100">
+                    <img
+                      src={category.image}
+                      alt=""
+                      loading="lazy"
+                      className="catalog-image h-full w-full object-cover"
+                      onError={(event) => {
+                        event.currentTarget.src = "/placeholder.png";
+                      }}
+                    />
+                  </div>
+                  <div className="flex min-h-24 items-center justify-between gap-4 p-5">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-lg font-extrabold tracking-[-0.02em] text-surface-900 group-hover:text-primary-700">
+                        {category.name}
+                      </h3>
+                      <p className="mt-1 text-sm text-surface-600">
+                        {category.numberOfProducts
+                          ? `${category.numberOfProducts} products`
+                          : "Explore products"}
+                      </p>
+                    </div>
+                    <FiArrowRight className="h-5 w-5 shrink-0 text-primary-600" aria-hidden="true" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </>
   );
-};
+}
 
 export default Hero;

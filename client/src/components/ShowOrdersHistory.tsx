@@ -162,21 +162,21 @@ function Items({ itemsList }: { itemsList: ProductInITemsList[] }) {
       {itemsList.map((item, index) => (
         <div
           key={index}
-          className="flex items-center gap-3 sm:gap-4 py-3 first:pt-0 last:pb-0"
+          className="flex items-start gap-3 sm:gap-4 py-3 first:pt-0 last:pb-0"
         >
           <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg bg-surface-100 border border-surface-200 flex-shrink-0 overflow-hidden">
             <img
-              src={item.productImages}
+              src={item.productThumbnail || item.productImages || "/placeholder.png"}
               alt={item.productTitle}
               className="w-full h-full object-contain p-1.5"
             />
           </div>
           <div className="flex-1 min-w-0">
-            <h4 className="font-semibold text-sm text-surface-800 truncate">
+            <h4 className="line-clamp-2 break-words font-semibold text-sm leading-5 text-surface-800">
               {item.productTitle}
             </h4>
             {item.productDescription && (
-              <p className="text-xs text-surface-500 truncate mt-0.5">
+              <p className="line-clamp-1 text-xs text-surface-500 mt-0.5">
                 {item.productDescription}
               </p>
             )}
@@ -210,6 +210,19 @@ function OrderItem({
   const { user, token } = useAuth();
 
   const date = new Date(order.createdAt);
+  const formattedDate = date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  const formattedShortDate = date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+  const formattedTime = date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
   const updateStatus = useCallback(
     async (status: string) => {
@@ -264,19 +277,12 @@ function OrderItem({
           <span className="text-xs sm:text-sm font-mono font-semibold text-primary-600 bg-primary-50 px-2 py-0.5 rounded-md whitespace-nowrap">
             #{order._id.slice(-8).toUpperCase()}
           </span>
-          <span className="text-xs text-surface-400 hidden sm:inline whitespace-nowrap">
-            {date.toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-            })}
-          </span>
-          <span className="text-xs text-surface-400 sm:hidden whitespace-nowrap">
-            {date.toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-            })}
-          </span>
+          <time dateTime={date.toISOString()} className="text-xs text-surface-400 hidden sm:inline whitespace-nowrap">
+            {formattedDate} · {formattedTime}
+          </time>
+          <time dateTime={date.toISOString()} className="text-xs text-surface-400 sm:hidden whitespace-nowrap">
+            {formattedShortDate} · {formattedTime}
+          </time>
           <Status statusText={order.status.toString()} />
         </div>
         <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0">
@@ -309,6 +315,7 @@ function OrderItem({
               </h3>
               <Items itemsList={order.orderItems.map((item) => ({
                 ...item,
+                productThumbnail: item.productThumbnail || item.productImages || "",
                 productImages: item.productImages || "",
               }))} />
             </div>

@@ -2,14 +2,18 @@ import { Link } from "react-router-dom";
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2 group" aria-label="TechPad home">
+    <Link
+      to="/"
+      className="group inline-flex min-h-11 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+      aria-label="TechPad home"
+    >
       <img
         src="/icon.svg"
-        alt="TechPad"
-        className="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-xl shrink-0 transition-transform duration-300 group-hover:scale-105"
+        alt=""
+        className="h-9 w-9 shrink-0 rounded-xl motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-[0.96]"
       />
-      <span className="text-xl sm:text-2xl font-bold text-blue-600">
-        TechPad
+      <span className="text-[1.35rem] font-extrabold leading-none tracking-[-0.035em] text-surface-900">
+        Tech<span className="text-primary-600">Pad</span>
       </span>
     </Link>
   );

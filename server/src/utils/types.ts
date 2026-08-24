@@ -30,14 +30,17 @@ export interface ICart {
 }
 
 export interface GetAdminInsightsParams {
-  duration:
-    | string
-    | "toady"
-    | "this-month"
-    | "last-month"
-    | "last-6-month"
-    | "last-12-month";
+  duration: InsightDuration;
 }
+
+export type InsightDuration =
+  | "today"
+  | "yesterday"
+  | "last-2-weeks"
+  | "this-month"
+  | "last-month"
+  | "last-6-months"
+  | "last-year";
 
 export interface CheckoutCartParams {
   userId: string;

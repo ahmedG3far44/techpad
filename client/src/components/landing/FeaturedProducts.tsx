@@ -1,84 +1,138 @@
+import { useCallback, useEffect, useState } from "react";
+import { FiArrowRight, FiPackage, FiRefreshCw } from "react-icons/fi";
+
 import { IProduct } from "../../utils/types";
-import { useEffect, useState } from "react";
 import { getAllProducts } from "../../utils/handlers";
 import ProductCard from "../ProductCard";
 import Button from "../Button";
+
+function ProductSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-surface-200 bg-white">
+      <div className="aspect-[4/3] animate-pulse bg-surface-200" />
+      <div className="space-y-4 p-5">
+        <div className="space-y-2">
+          <div className="h-3 w-1/3 animate-pulse rounded bg-primary-100" />
+          <div className="h-5 w-4/5 animate-pulse rounded bg-surface-200" />
+        </div>
+        <div className="flex items-end justify-between">
+          <div className="h-7 w-24 animate-pulse rounded bg-surface-200" />
+          <div className="h-4 w-16 animate-pulse rounded bg-surface-100" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function FeaturedProducts() {
   const [displayProducts, setDisplayProducts] = useState<IProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function handleGetProducts() {
-      try {
-        setIsLoading(true);
-        setError(null);
-        const products = await getAllProducts();
-        setDisplayProducts(products as IProduct[]);
-      } catch (err: unknown) {
-        console.error("Failed to fetch products:", err);
-        setError("Failed to load products. Please try again later.");
-      } finally {
-        setIsLoading(false);
-      }
+  const loadProducts = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const products = await getAllProducts();
+      setDisplayProducts(products);
+    } catch (requestError: unknown) {
+      console.error("Failed to fetch products:", requestError);
+      setError("Products could not be loaded. Check your connection and try again.");
+    } finally {
+      setIsLoading(false);
     }
-    handleGetProducts();
   }, []);
 
+  useEffect(() => {
+    void loadProducts();
+  }, [loadProducts]);
+
+  const featuredProducts = displayProducts.slice(0, 8);
+
   return (
-    <section className="w-full py-12 sm:py-16 lg:py-20 bg-gradient-to-b from-surface-50 to-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-12 gap-4">
-          <div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-surface-900">
-              Featured Products
-            </h2>
-            <p className="text-surface-500 mt-2 text-sm sm:text-base">
-              Handpicked favorites for your setup
-            </p>
-          </div>
-          <Button variant="outline" size="md" to="/category/keyboards">
-            View All
+    <section
+      id="featured-products"
+      aria-labelledby="featured-title"
+      className="scroll-mt-24 bg-white py-16 sm:py-20 lg:pb-24 lg:pt-16"
+    >
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+        <div className="mb-8 max-w-3xl sm:mb-10">
+          <h2
+            id="featured-title"
+            className="text-balance text-3xl font-extrabold tracking-[-0.035em] text-surface-900 sm:text-4xl lg:text-5xl"
+          >
+            Featured products, ready to compare.
+          </h2>
+          <p className="mt-3 max-w-[60ch] text-base leading-7 text-surface-600">
+            Browse current pricing, product imagery, and stock status directly from the TechPad catalog.
+          </p>
+        </div>
+
+        <div className="mb-7 flex items-center justify-between gap-4 border-y border-surface-200 py-4">
+          <p className="text-sm font-semibold text-surface-700" aria-live="polite">
+            {isLoading
+              ? "Loading featured inventory"
+              : `${featuredProducts.length} featured products`}
+          </p>
+          <Button variant="outline" size="md" to="/search" rounded="full">
+            <span className="flex items-center gap-2">
+              Shop products
+              <FiArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
           </Button>
         </div>
 
         {isLoading && (
-          <div className="flex flex-col justify-center items-center min-h-[400px] space-y-4">
-            <div className="animate-spin rounded-full h-12 w-12 border-4 border-surface-200 border-t-primary-600" />
-            <p className="text-surface-500 text-sm">Loading products...</p>
+          <div
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5"
+            aria-label="Loading featured products"
+            aria-busy="true"
+          >
+            {Array.from({ length: 8 }).map((_, index) => (
+              <ProductSkeleton key={index} />
+            ))}
           </div>
         )}
 
         {!isLoading && error && (
-          <div className="flex flex-col justify-center items-center min-h-[400px]">
-            <div className="bg-red-50 border border-red-200 rounded-xl p-8 max-w-md w-full text-center">
-              <svg className="mx-auto h-12 w-12 text-red-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-              <p className="text-red-800 font-medium">{error}</p>
-            </div>
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 sm:p-8" role="alert">
+            <p className="text-lg font-bold text-red-900">Featured products are unavailable.</p>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-red-800">{error}</p>
+            <button
+              type="button"
+              onClick={() => void loadProducts()}
+              className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-red-700 px-5 text-sm font-bold text-white motion-safe:transition-[background-color,transform] motion-safe:duration-150 hover:bg-red-800 motion-safe:active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
+            >
+              <FiRefreshCw className="h-4 w-4" aria-hidden="true" />
+              Retry products
+            </button>
           </div>
         )}
 
-        {!isLoading && !error && displayProducts.length === 0 && (
-          <div className="flex flex-col justify-center items-center min-h-[400px]">
-            <div className="text-center max-w-md">
-              <svg className="mx-auto h-16 w-16 text-surface-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-              </svg>
-              <h3 className="text-lg font-semibold text-surface-900 mb-2">No Products Available</h3>
-              <p className="text-sm text-surface-500">Check back soon for new products!</p>
-            </div>
+        {!isLoading && !error && featuredProducts.length === 0 && (
+          <div className="flex min-h-72 flex-col items-start justify-center rounded-2xl border border-surface-200 bg-surface-50 p-6 sm:p-10" role="status">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 text-primary-700">
+              <FiPackage className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <h3 className="mt-5 text-xl font-extrabold text-surface-900">No products are listed yet.</h3>
+            <p className="mt-2 max-w-md text-sm leading-6 text-surface-600">
+              The catalog is empty right now. Try again after inventory is added.
+            </p>
+            <button
+              type="button"
+              onClick={() => void loadProducts()}
+              className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-primary-300 bg-white px-5 text-sm font-bold text-primary-700 motion-safe:transition-[background-color,transform] motion-safe:duration-150 hover:bg-primary-50 motion-safe:active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+            >
+              <FiRefreshCw className="h-4 w-4" aria-hidden="true" />
+              Refresh catalog
+            </button>
           </div>
         )}
 
-        {!isLoading && !error && displayProducts.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
-            {displayProducts.slice(0, 8).map((product) => (
-              <div key={product._id} className="bg-white rounded-xl border border-surface-200 hover:border-primary-200 hover:shadow-lg hover:shadow-primary-500/5 transition-all duration-300">
-                <ProductCard {...product} />
-              </div>
+        {!isLoading && !error && featuredProducts.length > 0 && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+            {featuredProducts.map((product) => (
+              <ProductCard key={product._id} {...product} appearance="catalog" />
             ))}
           </div>
         )}
