@@ -74,7 +74,7 @@ function Hero() {
   return (
     <>
       <section aria-labelledby="hero-title" className="px-4 pb-12 pt-4 sm:px-6 sm:pb-16 sm:pt-6 lg:px-8">
-        <div className="mx-auto max-w-[1400px]">
+        <div className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px]">
           <div className="grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(250px,1fr)]">
             <div className="hero-stage grid min-h-[580px] overflow-hidden rounded-[28px] border border-primary-100 bg-white shadow-[0_24px_70px_rgba(30,64,175,0.12)] lg:grid-cols-[0.9fr_1.1fr]">
               <div className="relative z-10 flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-12 xl:px-14">
@@ -147,7 +147,7 @@ function Hero() {
       </section>
 
       <section aria-labelledby="category-title" className="pb-10 sm:pb-12 lg:pb-14">
-        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px]">
           <div className="mb-7 max-w-2xl sm:mb-9">
             <h2
               id="category-title"

@@ -162,7 +162,7 @@ function ProductDetails() {
     return (
       <div className="min-h-screen bg-white">
         <Header />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px] px-4 sm:px-6 xl:px-0 py-8">
           <div className="animate-pulse space-y-6">
             <div className="h-4 bg-surface-200 rounded w-48" />
             <div className="flex flex-col lg:flex-row gap-10">
@@ -184,7 +184,7 @@ function ProductDetails() {
     return (
       <div className="min-h-screen bg-white">
         <Header />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center items-center min-h-[60vh] gap-4">
+        <div className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px] px-4 sm:px-6 xl:px-0 flex flex-col justify-center items-center min-h-[60vh] gap-4">
           <p className="text-surface-500 text-lg">Product not found</p>
           <Link
             to="/"
@@ -204,7 +204,7 @@ function ProductDetails() {
     <div className="min-h-screen bg-white">
       <SEO title={title} description={description?.substring(0, 160)} jsonLd={jsonLd} />
       <Header />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px] px-4 sm:px-6 xl:px-0">
         <nav className="flex items-center gap-2 text-sm text-surface-500 pt-6 pb-2">
           <Link to="/" className="hover:text-primary-600 transition-colors">
             Home

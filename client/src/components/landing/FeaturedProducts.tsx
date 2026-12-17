@@ -55,7 +55,7 @@ function FeaturedProducts() {
       aria-labelledby="featured-title"
       className="scroll-mt-24 bg-white py-16 sm:py-20 lg:pb-24 lg:pt-16"
     >
-      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px]">
         <div className="mb-8 max-w-3xl sm:mb-10">
           <h2
             id="featured-title"

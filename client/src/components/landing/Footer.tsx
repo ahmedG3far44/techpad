@@ -20,7 +20,7 @@ function Footer() {
 
   return (
     <footer className="mt-auto border-t border-surface-200 bg-white text-surface-600">
-      <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <div className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           <div className={hasSupportDetails ? "lg:col-span-5" : "lg:col-span-6"}>
             <Logo />

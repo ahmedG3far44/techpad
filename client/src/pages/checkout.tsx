@@ -100,7 +100,7 @@ function CheckoutPage() {
   return (
     <div role="form" aria-label="Checkout form" className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8 px-4 sm:px-6 lg:px-8">
       <SEO title="Checkout" description="Complete your order." />
-      <div className="max-w-7xl mx-auto">
+      <div className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px]">
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
             <FiShoppingCart className="w-8 h-8 text-blue-600" />

@@ -51,7 +51,7 @@ function User({ placement = "bottom" }: UserProps) {
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-surface-200 bg-white py-1.5 pl-1.5 pr-3 text-surface-700 shadow-sm motion-safe:transition-[border-color,box-shadow,transform] motion-safe:duration-150 hover:border-primary-200 hover:shadow-md motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-transparent py-1.5 pl-1.5 pr-3 text-surface-700 motion-safe:transition-[background-color,transform] motion-safe:duration-150 hover:bg-surface-100 motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label="Open account menu"
@@ -77,7 +77,7 @@ function User({ placement = "bottom" }: UserProps) {
       {isOpen && (
         <div
           role="menu"
-          className={`absolute right-0 z-50 w-64 rounded-2xl border border-surface-200 bg-white p-2 shadow-[0_18px_50px_rgba(15,23,42,0.14)] motion-safe:animate-scaleIn ${
+          className={`absolute right-0 z-[100] w-64 rounded-2xl bg-white p-2 shadow-[0_18px_50px_rgba(15,23,42,0.14)] motion-safe:animate-scaleIn ${
             placement === "top"
               ? "bottom-full mb-2 origin-bottom-right"
               : "top-full mt-2 origin-top-right"

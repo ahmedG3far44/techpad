@@ -35,8 +35,8 @@ function SearchResults() {
       <SEO title={`Search: ${query || "All Products"}`} description={`Search results for "${query}"`} />
       <Header />
 
-      <header className="border-b-2 border-zinc-200 sticky top-0 z-40 shadow-md backdrop-blur-lg bg-white/95">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <header className="border-b-2 border-zinc-200 sticky top-[72px] z-30 shadow-md backdrop-blur-lg bg-white/95">
+        <div className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px] px-4 sm:px-6 xl:px-0 py-6">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 flex items-center gap-3">
@@ -56,7 +56,7 @@ function SearchResults() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px] px-4 sm:px-6 xl:px-0 py-8">
         {isLoading ? (
           <div className="w-full min-h-[60vh] flex flex-col items-center justify-center">
             <div className="relative">

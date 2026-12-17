@@ -10,7 +10,7 @@ function PrivacyPage() {
     <div className="min-h-screen bg-white flex flex-col">
       <SEO title="Privacy Policy" description="TechPad privacy policy and data protection practices." />
       <Header />
-      <main id="main-content" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex-1 w-full">
+      <main id="main-content" className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px] px-4 sm:px-6 xl:px-0 py-12 sm:py-16 flex-1 w-full">
         <h1 className="text-3xl font-bold text-surface-900 mb-6">Privacy Policy</h1>
         <div className="prose prose-surface max-w-none text-surface-700">
           {loading ? (

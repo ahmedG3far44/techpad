@@ -87,7 +87,7 @@ function FilterSidebar({
         role="region"
         aria-label="Product filters"
         className={`
-        lg:block bg-white rounded-2xl border-2 border-zinc-200 p-6 space-y-6 h-fit lg:sticky lg:top-4 shadow-lg
+        lg:block bg-white rounded-2xl border-2 border-zinc-200 p-6 space-y-6 h-fit lg:sticky lg:top-24
         ${
           isOpen
             ? "block fixed inset-y-0 left-0 right-16 z-50 overflow-y-auto"
@@ -337,8 +337,8 @@ function CategoryPage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       <SEO title={categoryName ? `${categoryName} Products` : "Categories"} description={`Browse ${categoryName || "all"} products.`} />
       <Header />
-      <header className=" border-b-2 border-zinc-200 sticky top-0 z-40 shadow-md backdrop-blur-lg bg-white/95">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <header className="border-b-2 border-zinc-200 sticky top-[72px] z-30 shadow-md backdrop-blur-lg bg-white/95">
+        <div className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px] px-4 sm:px-6 xl:px-0 py-6">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-surface-900">
@@ -368,7 +368,7 @@ function CategoryPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px] px-4 sm:px-6 xl:px-0 py-8">
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="lg:w-72 flex-shrink-0">
             <FilterSidebar

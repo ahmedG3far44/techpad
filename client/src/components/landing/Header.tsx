@@ -92,10 +92,10 @@ function Header() {
 
   return (
     <>
-      <header className="site-header sticky top-0 z-40 border-b border-surface-200/80 bg-white/95 backdrop-blur-xl">
-        <div className="mx-auto max-w-[90%] min-w-[65%]">
+      <header className="site-header sticky top-0 z-50 border-b border-surface-200/80 bg-white/95 backdrop-blur-xl">
+        <div className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px]">
           <div className="flex h-[72px] items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-7"> 
+            <div className="flex min-w-0 items-center gap-6 lg:gap-8">
               <Logo />
               <div className="hidden lg:block">
                 <Navigation categories={categories} />
@@ -182,7 +182,7 @@ function Header() {
       {isMobileMenuOpen && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-surface-900/45 backdrop-blur-sm lg:hidden"
+            className="fixed inset-0 z-50 bg-surface-900/45 backdrop-blur-sm lg:hidden"
             onClick={closeMobileMenu}
             aria-hidden="true"
           />
@@ -192,7 +192,7 @@ function Header() {
             role="dialog"
             aria-modal="true"
             aria-label="Navigation menu"
-            className="fixed inset-y-0 right-0 z-50 flex h-[100dvh] w-[min(92vw,390px)] flex-col bg-white shadow-[-20px_0_60px_rgba(15,23,42,0.2)] lg:hidden motion-safe:animate-drawerIn"
+            className="fixed inset-y-0 right-0 z-[60] flex h-[100dvh] w-[min(92vw,390px)] flex-col bg-white shadow-[-20px_0_60px_rgba(15,23,42,0.2)] lg:hidden motion-safe:animate-drawerIn"
           >
             <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-surface-200 px-5">
               <Logo />

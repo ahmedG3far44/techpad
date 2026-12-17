@@ -7,7 +7,7 @@ interface ContainerProps {
 
 function Container({ children, className = "" }: ContainerProps) {
   return (
-    <main id="main-content" className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${className}`}>
+    <main id="main-content" className={`mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px] ${className}`}>
       {children}
     </main>
   );

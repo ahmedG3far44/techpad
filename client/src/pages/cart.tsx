@@ -45,7 +45,7 @@ function CartPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       <SEO title="Shopping Cart" description="Review your items and proceed to checkout." />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="mx-auto w-[92vw] xl:w-[65vw] max-w-[1600px] px-4 sm:px-6 xl:px-0 py-8">
         <div className="mb-8 animate-fadeIn">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">

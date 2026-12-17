@@ -292,7 +292,9 @@ export function getStoreSettings() {
 export function formatStorePrice(price: number | string) {
   const num = typeof price === "string" ? parseFloat(price) : price;
   const converted = num * _storeSettings.exchangeRate;
-  return `${_storeSettings.currencySymbol}${converted.toLocaleString("en-US", {
+  const symbol = (_storeSettings.currencySymbol || "").trim();
+  const separator = /[A-Za-z]/.test(symbol) ? " " : "";
+  return `${symbol}${separator}${converted.toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;

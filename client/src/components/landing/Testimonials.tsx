@@ -45,7 +45,7 @@ function StoreExperience() {
 
   return (
     <section aria-labelledby="experience-title" className="bg-surface-50 py-16 sm:py-20 lg:py-24">
-      <div className="mx-auto grid max-w-[1400px] gap-4 px-4 sm:px-6 lg:grid-cols-[1.02fr_0.98fr] lg:px-8">
+      <div className="mx-auto grid w-[92vw] xl:w-[65vw] max-w-[1600px] gap-4 lg:grid-cols-[1.02fr_0.98fr]">
         <div className="flex flex-col justify-center rounded-[28px] bg-primary-800 px-6 py-12 text-white sm:px-10 sm:py-14 lg:px-14 lg:py-16">
           <h2
             id="experience-title"

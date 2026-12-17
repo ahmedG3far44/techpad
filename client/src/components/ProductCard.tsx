@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   FiAlertCircle,
-  FiArrowUpRight,
   FiCheck,
   FiChevronLeft,
   FiChevronRight,
+  FiPlus,
   FiShoppingBag,
 } from "react-icons/fi";
 
@@ -19,6 +19,7 @@ interface ImageSliderProps {
   thumbnail?: string;
   title: string;
   appearance: "default" | "catalog";
+  productHref: string;
 }
 
 function ImageSlider({
@@ -26,6 +27,7 @@ function ImageSlider({
   thumbnail,
   title,
   appearance,
+  productHref,
 }: ImageSliderProps) {
   const usableImages = Array.from(
     new Set([thumbnail, ...images].filter((image): image is string => Boolean(image))),
@@ -51,33 +53,40 @@ function ImageSlider({
         appearance === "catalog" ? "aspect-[4/3]" : "aspect-square"
       }`}
     >
-      <img
-        src={usableImages[active] || "/placeholder.svg"}
-        alt={`${title}, image ${active + 1} of ${usableImages.length}`}
-        loading="lazy"
-        className="catalog-image h-full w-full object-contain p-5 sm:p-6"
-        onError={(event) => {
-          event.currentTarget.src = "/placeholder.svg";
-        }}
-      />
+      <Link
+        to={productHref}
+        className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
+        aria-label={`View ${title}`}
+        tabIndex={-1}
+      >
+        <img
+          src={usableImages[active] || "/placeholder.svg"}
+          alt={`${title}, image ${active + 1} of ${usableImages.length}`}
+          loading="lazy"
+          className="catalog-image h-full w-full object-cover"
+          onError={(event) => {
+            event.currentTarget.src = "/placeholder.svg";
+          }}
+        />
+      </Link>
 
       {hasGallery && (
-        <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={showPrevious}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/95 text-surface-800 shadow-[0_8px_22px_rgba(15,23,42,0.16)] motion-safe:transition-[background-color,transform] motion-safe:duration-150 hover:bg-white motion-safe:active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+            className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/95 text-surface-800 shadow-[0_8px_22px_rgba(15,23,42,0.16)] motion-safe:transition-[background-color,transform] motion-safe:duration-150 hover:bg-white motion-safe:active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
             aria-label={`Previous image of ${title}`}
           >
             <FiChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
-          <span className="rounded-full bg-surface-900/80 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm" aria-live="polite">
+          <span className="pointer-events-auto rounded-full bg-surface-900/80 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm" aria-live="polite">
             {active + 1} / {usableImages.length}
           </span>
           <button
             type="button"
             onClick={showNext}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/95 text-surface-800 shadow-[0_8px_22px_rgba(15,23,42,0.16)] motion-safe:transition-[background-color,transform] motion-safe:duration-150 hover:bg-white motion-safe:active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+            className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/95 text-surface-800 shadow-[0_8px_22px_rgba(15,23,42,0.16)] motion-safe:transition-[background-color,transform] motion-safe:duration-150 hover:bg-white motion-safe:active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
             aria-label={`Next image of ${title}`}
           >
             <FiChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -108,6 +117,7 @@ function ProductCard({
   const { cartItems, addItemToCart } = useCart();
   const navigate = useNavigate();
   const isInCart = cartItems.some((item) => item.productId === _id);
+  const productHref = `/product/${_id}`;
 
   const handleAddToCart = () => {
     if (!token) {
@@ -116,6 +126,8 @@ function ProductCard({
     }
     addItemToCart({ productId: _id, quantity: 1, token });
   };
+
+  const showCartAction = !isOutOfStock && isAuthenticated && !user?.isAdmin;
 
   return (
     <article
@@ -130,11 +142,12 @@ function ProductCard({
           thumbnail={thumbnail}
           title={title}
           appearance={appearance}
+          productHref={productHref}
         />
 
         {isOutOfStock && (
-          <div className="absolute inset-0 flex items-center justify-center bg-white/75 backdrop-blur-[2px]">
-            <span className="rounded-full bg-surface-900 px-4 py-2 text-xs font-bold text-white">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/75 backdrop-blur-[2px]">
+            <span className="rounded-full bg-surface-900 px-4 py-2 text-xs font-bold tracking-[0.02em] text-white">
               Out of stock
             </span>
           </div>
@@ -149,21 +162,21 @@ function ProductCard({
             </p>
           )}
           <Link
-            to={`/product/${_id}`}
-            className="block min-h-[2.5em] line-clamp-2 text-base font-extrabold leading-snug tracking-[-0.02em] text-surface-900 motion-safe:transition-colors motion-safe:duration-150 hover:text-primary-700 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+            to={productHref}
+            className="block min-h-[2.5em] line-clamp-2 text-sm font-semibold leading-snug tracking-[-0.01em] text-surface-900 motion-safe:transition-colors motion-safe:duration-150 hover:text-primary-700 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
           >
             {title}
           </Link>
         </div>
 
-        <div className="mt-5 flex items-end justify-between gap-3 border-t border-surface-100 pt-4">
+        <div className="mt-auto flex items-end justify-between gap-4 border-t border-surface-100 pt-4">
           <div className="min-w-0">
-            <p className="text-xl font-extrabold tracking-[-0.025em] text-primary-700 sm:text-2xl">
+            <p className="text-base font-semibold tracking-[-0.01em] text-primary-700 sm:text-lg">
               {handlePrice(price)}
             </p>
 
             <p
-              className={`mt-1 flex min-h-5 items-center gap-1.5 text-xs font-semibold ${
+              className={`mt-1.5 flex min-h-5 items-center gap-1.5 text-xs font-semibold ${
                 isOutOfStock
                   ? "text-surface-500"
                   : isLowStock
@@ -182,34 +195,30 @@ function ProductCard({
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <Link
-              to={`/product/${_id}`}
-              className="flex h-11 items-center justify-center gap-1.5 rounded-full border border-surface-200 bg-white px-3 text-xs font-bold text-surface-700 motion-safe:transition-[border-color,color,background-color,transform] motion-safe:duration-150 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 motion-safe:active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+          {showCartAction && (
+            <button
+              type="button"
+              onClick={isInCart ? () => navigate("/cart") : handleAddToCart}
+              className={`inline-flex h-11 shrink-0 items-center justify-center gap-1 rounded-full px-3 text-xs font-bold text-white shadow-[0_8px_20px_rgba(30,64,175,0.18)] motion-safe:transition-[background-color,box-shadow,transform] motion-safe:duration-150 motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                isInCart
+                  ? "bg-emerald-600 shadow-[0_8px_20px_rgba(5,150,105,0.18)] hover:bg-emerald-700 focus-visible:ring-emerald-500"
+                  : "bg-primary-600 hover:bg-primary-700 focus-visible:ring-primary-500"
+              }`}
+              aria-label={isInCart ? `View ${title} in cart` : `Add ${title} to cart`}
             >
-              Details
-              <FiArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-
-            {!isOutOfStock && isAuthenticated && !user?.isAdmin && (
-              <button
-                type="button"
-                onClick={isInCart ? () => navigate("/cart") : handleAddToCart}
-                className={`flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-bold text-white shadow-sm motion-safe:transition-[background-color,box-shadow,transform] motion-safe:duration-150 motion-safe:active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
-                  isInCart
-                    ? "bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-500"
-                    : "bg-primary-600 hover:bg-primary-700 focus-visible:ring-primary-500"
-                }`}
-                aria-label={isInCart ? `View ${title} in cart` : `Add ${title} to cart`}
-              >
-                {isInCart ? (
-                  <><FiCheck className="h-4 w-4" aria-hidden="true" /> Cart</>
-                ) : (
-                  <><FiShoppingBag className="h-4 w-4" aria-hidden="true" /> Add</>
-                )}
-              </button>
-            )}
-          </div>
+              {isInCart ? (
+                <>
+                  <FiCheck className="h-4 w-4" aria-hidden="true" />
+                  In cart
+                </>
+              ) : (
+                <>
+                  <FiPlus className="h-4 w-4" aria-hidden="true" />
+                  <FiShoppingBag className="h-4 w-4" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </article>

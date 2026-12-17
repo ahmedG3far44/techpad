@@ -9,7 +9,7 @@ import {
   LuSparkles,
 } from "react-icons/lu";
 import { useState } from "react";
-import { register } from "../utils/handlers";
+import { login, register } from "../utils/handlers";
 import { Navigate } from "react-router-dom";
 import SEO from "../components/SEO";
 import SocialLoginButtons from "../components/SocialLoginButtons";
@@ -22,6 +22,11 @@ interface UserRegisterInputsType {
   email: string;
   password: string;
 }
+
+const DEMO_ACCOUNTS = {
+  admin: { email: "admin@techpad.com", password: "Admin123!" },
+  customer: { email: "customer@techpad.com", password: "Customer123!" },
+};
 
 function SignUpPage() {
   const { isAuthenticated, logUser } = useAuth();
@@ -51,6 +56,24 @@ function SignUpPage() {
       logUser({ user, token });
     } catch (err: any) {
       setError(err?.message || "An error occurred during registration");
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const handleDemoLogin = async (role: "admin" | "customer") => {
+    const credentials = DEMO_ACCOUNTS[role];
+    setError("");
+    setPending(true);
+    try {
+      const data = await login(credentials);
+      const { user, token } = data;
+      logUser({ user, token });
+    } catch (err: any) {
+      setError(
+        err?.message ||
+          `Demo ${role} login failed. Make sure you ran \"npm run seed\" in the server.`,
+      );
     } finally {
       setPending(false);
     }
@@ -261,6 +284,40 @@ function SignUpPage() {
                 "Create Account"
               )}
             </button>
+
+            <div className="pt-2">
+              <div className="relative my-1">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-surface-200"></div>
+                </div>
+                <div className="relative flex justify-center text-xs">
+                  <span className="px-3 bg-white text-surface-500 font-medium">
+                    Quick demo access
+                  </span>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleDemoLogin("admin")}
+                  disabled={pending}
+                  className="w-full py-2.5 px-3 rounded-lg border border-primary-200 bg-primary-50 text-primary-700 text-sm font-semibold hover:bg-primary-100 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  Login as Admin
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDemoLogin("customer")}
+                  disabled={pending}
+                  className="w-full py-2.5 px-3 rounded-lg border border-surface-300 bg-surface-50 text-surface-700 text-sm font-semibold hover:bg-surface-100 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  Login as Customer
+                </button>
+              </div>
+              <p className="mt-2 text-[11px] text-surface-400 text-center">
+                Uses seeded demo accounts (run <code>npm run seed</code> in <code>server</code>).
+              </p>
+            </div>
           </form>
 
           <div className="mt-6 space-y-5">
