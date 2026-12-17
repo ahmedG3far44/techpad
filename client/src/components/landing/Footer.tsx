@@ -136,7 +136,7 @@ function Footer() {
       </div>
 
       <div className="border-t border-surface-200 bg-surface-50">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-4 py-5 text-xs text-surface-600 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-[92vw] xl:w-[65vw] max-w-[1600px] flex-col gap-3 py-5 text-xs text-surface-600 sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {new Date().getFullYear()} TechPad. All rights reserved.</p>
           <p>
             Developed by{" "}
